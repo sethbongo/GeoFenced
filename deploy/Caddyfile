@@ -1,0 +1,31 @@
+# GeoAttend reverse proxy. The only service that publishes a port.
+#   /api/*  -> api:4000   (REST API, /api/health, /api/docs)
+#   other   -> web:80     (React console)
+# SITE_ADDRESS defaults to ":80" (plain HTTP on localhost). Set it to a hostname (e.g. attend.example.edu)
+# on a server with ports 80/443 open to get automatic HTTPS from Let's Encrypt, or keep ":80" behind a
+# Cloudflare Tunnel, which terminates HTTPS at Cloudflare.
+{
+	admin off
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+
+	handle /api/* {
+		reverse_proxy api:4000 {
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
