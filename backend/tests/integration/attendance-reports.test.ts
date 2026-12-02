@@ -146,7 +146,8 @@ describe('Attendance management, reports, audit logs and settings', () => {
       expect(res.headers['content-type']).toMatch(/text\/csv/);
       expect(res.headers['content-disposition']).toMatch(/attachment; filename="geoattend-attendance-/);
       const text = res.body as string;
-      const lines = text.replace(/^﻿/, '').trim().split('\r\n');
+      expect(text.charCodeAt(0)).toBe(0xfeff);
+      const lines = text.slice(1).trim().split('\r\n');
       expect(lines[0]).toContain('Check-in Time (Asia/Manila)');
       expect(lines).toHaveLength(3);
       expect(text).toContain(`'=CMD() Injector`);
