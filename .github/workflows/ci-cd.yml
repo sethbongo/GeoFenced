@@ -1,0 +1,211 @@
+name: CI/CD
+
+# Pull requests run every quality gate on GitHub-hosted runners (untrusted code never reaches the server).
+# Pushes to main run the same gates and then deploy through the Linux self-hosted runner.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 1 * * 1' # weekly dependency audit (Monday 09:00 Asia/Manila)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  backend:
+    name: Backend (lint, types, tests, coverage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: geoattend
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: geoattend_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U geoattend"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://geoattend:ci_only_password@localhost:5432/geoattend_test?schema=public
+      TEST_DATABASE_URL: postgresql://geoattend:ci_only_password@localhost:5432/geoattend_test?schema=public
+      JWT_ACCESS_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Lint
+        run: npm run lint
+      - name: TypeScript check
+        run: npx tsc -p tsconfig.check.json
+      - name: Apply migrations to the test database
+        run: npx prisma migrate deploy
+      - name: Tests with coverage (fails below 60% lines)
+        run: npx vitest run --coverage
+      - name: Validate OpenAPI specification
+        run: npm run docs:lint
+      - name: Dependency audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-coverage
+          path: backend/coverage/
+          retention-days: 14
+
+  frontend:
+    name: Web (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: TypeScript check
+        run: npx tsc -b --noEmit
+      - name: Unit and component tests
+        run: npm test
+      - name: Production build
+        run: npx vite build
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
+  mobile:
+    name: Flutter (analyze, test, debug APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Tests
+        run: flutter test
+      - name: Build debug APK
+        run: flutter build apk --debug --dart-define=API_BASE_URL=${{ vars.MOBILE_API_BASE_URL || 'http://10.0.2.2:8080/api/v1' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geoattend-debug-apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 30
+
+  e2e:
+    name: End-to-end (Docker Compose + Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [backend, frontend]
+    if: github.event_name != 'schedule'
+    env:
+      ENV_FILE: .env.ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create CI environment file
+        run: |
+          cat > .env.ci <<'EOF'
+          POSTGRES_USER=geoattend
+          POSTGRES_PASSWORD=ci_only_password
+          POSTGRES_DB=geoattend
+          JWT_ACCESS_SECRET=ci-only-secret-not-used-anywhere-else-0123456789
+          PUBLIC_PORT=8080
+          PUBLIC_BIND=127.0.0.1
+          SITE_ADDRESS=:80
+          CORS_ORIGINS=http://127.0.0.1:8080,http://localhost:8080
+          COOKIE_SECURE=false
+          LOGIN_RATE_LIMIT_MAX=1000
+          SEED_ADMIN_EMAIL=admin@geoattend.local
+          SEED_ADMIN_PASSWORD=Admin123!
+          SEED_DEMO_PASSWORD=Password123!
+          EOF
+      - name: Build and start the stack (same script as production)
+        run: GIT_SHA=${{ github.sha }} ./scripts/deploy.sh
+      - name: Seed demo data
+        run: docker compose --env-file .env.ci exec -T api node dist/scripts/seed.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Playwright
+        working-directory: frontend
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Run Playwright tests
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8080
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 14
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose --env-file .env.ci logs --tail=200
+      - name: Tear down
+        if: always()
+        run: docker compose --env-file .env.ci down -v
+
+  deploy:
+    name: Deploy to production (self-hosted)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend, mobile, e2e]
+    runs-on: [self-hosted, linux, geoattend-prod]
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy, migrate and verify health + commit SHA
+        env:
+          ENV_FILE: /opt/geoattend/.env
+          GIT_SHA: ${{ github.sha }}
+        run: ./scripts/deploy.sh
+      - name: Report
+        if: always()
+        run: |
+          echo "### Deployment ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          curl -fsS "http://127.0.0.1:$(grep -E '^PUBLIC_PORT=' /opt/geoattend/.env | cut -d= -f2)/api/health" >> "$GITHUB_STEP_SUMMARY" || true

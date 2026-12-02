@@ -17,6 +17,7 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY package.json package-lock.json ./
 # Production dependencies plus the Prisma CLI, which runs `migrate deploy` when the container starts.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 RUN npm ci --omit=dev && npm install --no-save prisma@${PRISMA_VERSION} && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY prisma ./prisma

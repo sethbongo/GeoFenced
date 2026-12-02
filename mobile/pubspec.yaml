@@ -1,0 +1,31 @@
+name: geoattend_mobile
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  dio: ^5.11.1
+  flutter:
+    sdk: flutter
+  flutter_map: ^8.4.0
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  geolocator: ^14.1.2
+  intl: ^0.20.3
+  latlong2: ^0.10.1
+  material_ui: ^1.1.0
+  mobile_scanner: ^7.5.0
+  permission_handler: ^13.0.2
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  mocktail: ^1.0.5
+
+flutter:
+  uses-material-design: true
