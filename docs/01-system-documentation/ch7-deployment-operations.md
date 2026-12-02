@@ -61,7 +61,9 @@ in `/opt/geoattend/.env` on the server, not in GitHub; the `production` environm
 | `1758630` | **Failed (correctly)** | Registry DNS failure; led to adding build retries and making `--pull` optional |
 | `8e8eb72` | Success | Health reported `8e8eb72…`, matching `git rev-parse HEAD` |
 | `284c87a` | Success | Health reported `284c87a…`; used for the evaluation and backup/restore test |
-| `78931fd` | Success | Final deployment; health reported `78931fd…`; final E2E run 4/4 passed |
+| `78931fd` | Success | Health reported `78931fd…`; E2E run 4/4 passed |
+| `8d5375d` | **Failed (correctly)** | API start-up re-downloaded the Prisma schema engine (runtime user cache) and DNS failed; fixed by baking the engine into the image |
+| `9041ec8` and later | Success | Engine verified present with `docker run --network none … prisma version`; final deployments of `main` |
 
 ## 7.7 Environment variables
 
