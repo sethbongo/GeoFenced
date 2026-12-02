@@ -123,7 +123,7 @@ test.describe.serial('GeoAttend attendance workflow', () => {
     await page.getByRole('link', { name: 'Show live QR' }).click();
     firstQr = (await (await firstToken).json()).data.qrData;
     expect(firstQr).toMatch(new RegExp(`^GEOATTEND:1:${eventId}:[A-Za-z0-9_-]{43}$`));
-    await expect(page.getByTitle('Attendance QR code')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Attendance QR code' })).toBeVisible();
     await expect(page.getByRole('progressbar', { name: 'Time left on this QR code' })).toBeVisible();
     await shot(page, '08-live-qr');
 

@@ -96,8 +96,8 @@ export default function LiveQrPage() {
           {qr ? (
             <>
               <div className="perimeter mt-8 p-6">
-                <div className="bg-white p-3" aria-live="off">
-                  <QRCodeSVG value={qr.qrData} size={320} level="M" marginSize={2} title="Attendance QR code" className="h-auto w-[min(320px,70vw)]" />
+                <div className="bg-white p-3" role="img" aria-label="Attendance QR code">
+                  <QRCodeSVG value={qr.qrData} size={320} level="M" marginSize={2} className="h-auto w-[min(320px,70vw)]" />
                 </div>
               </div>
               <div className="mt-6 w-full max-w-sm">

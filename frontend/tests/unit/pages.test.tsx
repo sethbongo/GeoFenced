@@ -238,7 +238,7 @@ describe('Live QR display', () => {
       },
     });
     renderApp(`/events/${id}/live-qr`);
-    expect(await screen.findByTitle('Attendance QR code')).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Attendance QR code' })).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Time left on this QR code' })).toBeInTheDocument();
     expect(await screen.findByText('30s')).toBeInTheDocument();
     await act(async () => {
