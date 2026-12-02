@@ -1,0 +1,40 @@
+# Dependencies & builds
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+playwright-report/
+test-results/
+blob-report/
+
+# Environment & secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+deploy/secrets/
+
+# Backups
+backups/
+*.dump
+*.sql.gz
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+*.log
+
+# Flutter / Android
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins-dependencies
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/debug/
+mobile/android/app/release/
+*.jks
+key.properties
+*.tsbuildinfo

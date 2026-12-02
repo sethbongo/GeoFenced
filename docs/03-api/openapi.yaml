@@ -1,0 +1,1379 @@
+openapi: 3.0.3
+info:
+  title: GeoAttend REST API
+  version: 1.0.0
+  description: |
+    REST API for **GeoAttend: Geofenced Event Attendance with QR Codes**.
+
+    * Base path for resources: `/api/v1`. System endpoints: `/api/health`, `/api/docs`.
+    * All timestamps are ISO 8601 in UTC. Clients display them in Asia/Manila (UTC+08:00).
+    * Authentication: `Authorization: Bearer <accessToken>` (JWT, 15 minutes). Refresh tokens rotate on every use;
+      browsers receive them only as the httpOnly cookie `geoattend_rt`, mobile clients (header `X-Client-Type: mobile`) in the body.
+    * Roles: `ADMIN`, `ORGANIZER`, `ATTENDEE`. Every operation lists its allowed roles; the server enforces them.
+    * Successful responses use `{ "data": ... }` (lists add `meta` with pagination). Errors always use the envelope below.
+    * Geofences are GeoJSON Polygons with positions in **[longitude, latitude]** order. Check-in requests send
+      `latitude` and `longitude` as separate named fields.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: /
+    description: Same origin as the web application (reverse proxy)
+tags:
+  - name: System
+    description: Health check and documentation
+  - name: Auth
+    description: Registration, login, token refresh, logout and own profile
+  - name: Users
+    description: Account and role management (administrators)
+  - name: Events
+    description: Event management and status lifecycle
+  - name: Geofences
+    description: Venue boundary (GeoJSON polygon) configuration
+  - name: QR Tokens
+    description: Time-bound attendance QR codes
+  - name: Attendance
+    description: Check-in verification, attendance records, attempts and overrides
+  - name: Reports
+    description: Attendance analytics and CSV export
+  - name: Audit Logs
+    description: Administrative and event activity history
+  - name: Settings
+    description: System settings and data retention
+security:
+  - bearerAuth: []
+
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      tags: [System]
+      summary: Health check
+      description: Reports application status, version, deployed Git commit SHA and database connectivity. Used by the deployment pipeline. Roles — public.
+      security: []
+      responses:
+        '200':
+          description: Healthy
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example: { status: ok, version: 1.0.0, commitSha: 4e2adaa5c1f0, database: up, environment: production, uptimeSeconds: 312, timestamp: '2026-12-02T03:00:00.000Z' }
+        '503':
+          description: Database unreachable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example: { status: degraded, version: 1.0.0, commitSha: 4e2adaa5c1f0, database: down, environment: production, uptimeSeconds: 312, timestamp: '2026-12-02T03:00:00.000Z' }
+
+  /api/v1/auth/register:
+    post:
+      operationId: postAuthRegister
+      tags: [Auth]
+      summary: Register an attendee account
+      description: Self-registration always creates an `ATTENDEE`. Consent to the privacy notice is mandatory (RA 10173). Roles — public. Rate limited.
+      security: []
+      parameters: [{ $ref: '#/components/parameters/ClientType' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+            example: { fullName: Juan Dela Cruz, email: juan@student.example.edu, password: Secret123, studentNumber: 2026-00001, privacyConsent: true }
+      responses:
+        '201': { $ref: '#/components/responses/Session' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/auth/login:
+    post:
+      operationId: postAuthLogin
+      tags: [Auth]
+      summary: Log in
+      description: Returns an access token and starts a refresh-token session. Wrong email and wrong password return the same error. Roles — public. Rate limited (10 failed attempts / 15 min / IP).
+      security: []
+      parameters: [{ $ref: '#/components/parameters/ClientType' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            example: { email: organizer@geoattend.local, password: Password123! }
+      responses:
+        '200': { $ref: '#/components/responses/Session' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/auth/refresh:
+    post:
+      operationId: postAuthRefresh
+      tags: [Auth]
+      summary: Rotate the refresh token
+      description: Accepts the refresh token from the `geoattend_rt` cookie or the body. The old token is revoked; re-using a revoked token revokes all sessions of the user. Roles — public (refresh token required).
+      security: [{ refreshCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/ClientType' }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+            example: { refreshToken: 'k3J9...mobile-only' }
+      responses:
+        '200': { $ref: '#/components/responses/Session' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/auth/logout:
+    post:
+      operationId: postAuthLogout
+      tags: [Auth]
+      summary: Log out
+      description: Revokes the supplied refresh token and clears the cookie. Roles — public.
+      security: [{ refreshCookie: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '204': { description: Logged out }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/v1/auth/me:
+    get:
+      operationId: getAuthMe
+      tags: [Auth]
+      summary: Current user profile
+      description: Roles — ADMIN, ORGANIZER, ATTENDEE.
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/User' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      operationId: patchAuthMe
+      tags: [Auth]
+      summary: Update own basic account information
+      description: Roles — ADMIN, ORGANIZER, ATTENDEE. Role and status cannot be changed here.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateMeRequest' }
+            example: { fullName: Juan P. Dela Cruz, studentNumber: 2026-00001 }
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/User' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/auth/change-password:
+    post:
+      operationId: postAuthChangePassword
+      tags: [Auth]
+      summary: Change own password
+      description: Revokes every refresh-token session after the change. Roles — ADMIN, ORGANIZER, ATTENDEE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 8, description: Must contain a letter and a number. }
+            example: { currentPassword: Password123!, newPassword: NewSecret456 }
+      responses:
+        '204': { description: Password changed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/users:
+    get:
+      operationId: getUsers
+      tags: [Users]
+      summary: List users
+      description: Roles — ADMIN.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { $ref: '#/components/parameters/SortOrder' }
+        - { $ref: '#/components/parameters/Search' }
+        - { name: role, in: query, schema: { $ref: '#/components/schemas/Role' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AccountStatus' } }
+        - { name: sortBy, in: query, schema: { type: string, enum: [fullName, email, role, createdAt, lastLoginAt], default: createdAt } }
+      responses:
+        '200':
+          description: Page of users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/User' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: postUsers
+      tags: [Users]
+      summary: Create a user account (any role)
+      description: Roles — ADMIN. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateUserRequest' }
+            example: { fullName: Maria Santos, email: maria@geoattend.local, password: Organizer1, role: ORGANIZER }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/User' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/users/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      operationId: getUsersById
+      tags: [Users]
+      summary: Get a user
+      description: Roles — ADMIN.
+      responses:
+        '200':
+          description: User
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/User' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: patchUsersById
+      tags: [Users]
+      summary: Update, assign role, activate/deactivate or reset password
+      description: Roles — ADMIN. Administrators cannot deactivate or demote themselves. Role, status and password changes revoke the user's sessions. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateUserRequest' }
+            example: { role: ORGANIZER, status: ACTIVE }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/User' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      operationId: deleteUsersById
+      tags: [Users]
+      summary: Deactivate a user
+      description: Roles — ADMIN. Accounts are never hard-deleted because attendance history references them; DELETE sets the status to INACTIVE and revokes sessions.
+      responses:
+        '204': { description: Deactivated }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/events:
+    get:
+      operationId: getEvents
+      tags: [Events]
+      summary: List events
+      description: |
+        Roles — ADMIN (all events), ORGANIZER (own events), ATTENDEE (only PUBLISHED/ACTIVE events that have not ended; each item includes `myAttendance`).
+        `status` in the response is the effective status computed from the schedule.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { $ref: '#/components/parameters/SortOrder' }
+        - { $ref: '#/components/parameters/Search' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/EventStatus' } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: organizerId, in: query, description: ADMIN only, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - { name: sortBy, in: query, schema: { type: string, enum: [startTime, title, createdAt, status], default: startTime } }
+      responses:
+        '200':
+          description: Page of events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Event' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: postEvents
+      tags: [Events]
+      summary: Create an event (DRAFT)
+      description: Roles — ADMIN, ORGANIZER. Only administrators may set `organizerId` to another user. Schedule rules — end after start; attendance window ordered and within [start − 2 h, end + 2 h]; at most 14 days.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventInput' }
+            example:
+              title: Research Colloquium 2026
+              description: Annual research colloquium of the College of Information Technology.
+              category: Seminar
+              startTime: '2026-12-10T01:00:00Z'
+              endTime: '2026-12-10T04:00:00Z'
+              attendanceStart: '2026-12-10T00:30:00Z'
+              attendanceEnd: '2026-12-10T02:00:00Z'
+              venueName: CITC Auditorium
+              venueAddress: Main Campus
+              expectedAttendees: 120
+              qrTtlSeconds: 30
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Event' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/events/categories:
+    get:
+      operationId: getEventsCategories
+      tags: [Events]
+      summary: List allowed event categories
+      description: Roles — ADMIN, ORGANIZER, ATTENDEE.
+      responses:
+        '200':
+          description: Categories
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { type: string } } } }
+              example: { data: [Academic, Seminar, Workshop, Conference, Sports, Cultural, Organization Meeting, Community Service, Other] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/events/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      operationId: getEventsById
+      tags: [Events]
+      summary: Get event details
+      description: Roles — ADMIN, ORGANIZER (own events), ATTENDEE (non-draft events; includes `myAttendance`).
+      responses:
+        '200':
+          description: Event
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Event' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: patchEventsById
+      tags: [Events]
+      summary: Update an event
+      description: Roles — ADMIN, ORGANIZER (own events). Completed and cancelled events are locked (409).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventUpdate' }
+            example: { title: Research Colloquium 2026 (Day 1), qrTtlSeconds: 45 }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Event' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      operationId: deleteEventsById
+      tags: [Events]
+      summary: Delete a draft or cancelled event
+      description: Roles — ADMIN, ORGANIZER (own events). Soft delete. Events with attendance records cannot be deleted (409).
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/v1/events/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      operationId: patchEventsByIdStatus
+      tags: [Events]
+      summary: Change event status
+      description: |
+        Roles — ADMIN, ORGANIZER (own events). Allowed transitions: DRAFT→PUBLISHED|CANCELLED; PUBLISHED→DRAFT|ACTIVE|CANCELLED; ACTIVE→COMPLETED|CANCELLED.
+        Publishing requires a geofence and an attendance window that has not closed. Cancelling requires a `reason`. Cancel/complete/unpublish revokes active QR tokens.
+        PUBLISHED→ACTIVE→COMPLETED also happens automatically from the schedule.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/EventStatus' }
+                reason: { type: string, maxLength: 500 }
+            example: { status: CANCELLED, reason: Class suspension due to typhoon }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Event' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/events/{id}/geofence:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      operationId: getEventsByIdGeofence
+      tags: [Geofences]
+      summary: Get the venue geofence
+      description: Roles — ADMIN, ORGANIZER (own events), ATTENDEE (non-draft events, to view the venue).
+      responses:
+        '200':
+          description: Geofence
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Geofence' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: putEventsByIdGeofence
+      tags: [Geofences]
+      summary: Create or replace the venue geofence
+      description: |
+        Roles — ADMIN, ORGANIZER (own events). Validation — GeoJSON `Polygon`, one ring, [lng, lat] positions in range, at least three distinct points,
+        no self-intersection, area between 10 m² and 25 km². Open rings are closed automatically. Returns 201 on first creation, 200 on update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [boundary]
+              properties:
+                boundary: { $ref: '#/components/schemas/GeoJsonPolygon' }
+                gpsAccuracyLimit: { type: integer, minimum: 5, maximum: 200, default: 30, description: Maximum accepted GPS accuracy radius in meters }
+            example:
+              boundary: { type: Polygon, coordinates: [[[124.656, 8.484], [124.658, 8.484], [124.658, 8.486], [124.656, 8.486], [124.656, 8.484]]] }
+              gpsAccuracyLimit: 30
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Geofence' } } }
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Geofence' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      operationId: deleteEventsByIdGeofence
+      tags: [Geofences]
+      summary: Remove the geofence (draft events only)
+      description: Roles — ADMIN, ORGANIZER (own events).
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/v1/events/{id}/qr-tokens:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      operationId: postEventsByIdQrTokens
+      tags: [QR Tokens]
+      summary: Issue a new time-bound QR token
+      description: |
+        Roles — ADMIN, ORGANIZER (own events). Only while the event is PUBLISHED/ACTIVE, the attendance window is open and a geofence exists.
+        The token (256-bit, `crypto.randomBytes`) is returned once inside `qrData` (`GEOATTEND:1:<eventId>:<token>`); only its SHA-256 hash is stored.
+        Validity is `qrTtlSeconds` (default 30 s) and never exceeds the attendance window. A token may be used by many attendees until it expires.
+      responses:
+        '201':
+          description: Token issued
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/IssuedQrToken' } } }
+              example:
+                data:
+                  id: 0b8f0c1e-5d1c-4e0e-9c55-3a1f0a6f9d21
+                  eventId: 3f0c9a52-6a0e-4d8e-9a4b-2f1d3c4b5a69
+                  qrData: GEOATTEND:1:3f0c9a52-6a0e-4d8e-9a4b-2f1d3c4b5a69:Q2xhdWRlIGlzIG5vdCBhIHJlYWwgdG9rZW4gaGVyZQ
+                  issuedAt: '2026-12-10T01:00:00.000Z'
+                  expiresAt: '2026-12-10T01:00:30.000Z'
+                  ttlSeconds: 30
+                  serverTime: '2026-12-10T01:00:00.010Z'
+                  attendanceEnd: '2026-12-10T02:00:00.000Z'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/v1/events/{id}/qr-tokens/current:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      operationId: getEventsByIdQrTokensCurrent
+      tags: [QR Tokens]
+      summary: Current QR status
+      description: Roles — ADMIN, ORGANIZER (own events). Returns metadata of the newest valid token; the raw token cannot be returned because it is not stored.
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/QrStatus' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/events/{id}/qr-tokens/revoke:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      operationId: postEventsByIdQrTokensRevoke
+      tags: [QR Tokens]
+      summary: Revoke all active QR tokens of the event
+      description: Roles — ADMIN, ORGANIZER (own events). Audited.
+      responses:
+        '200':
+          description: Revoked
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { revoked: { type: integer } } } } }
+              example: { data: { revoked: 2 } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/attendance/check-in:
+    post:
+      operationId: postAttendanceCheckIn
+      tags: [Attendance]
+      summary: Verify and record attendance (QR + GPS + geofence)
+      description: |
+        Roles — ATTENDEE. The client sends **measurements only**; any client-side "result" field is ignored.
+        Server checks, in order: QR format → token exists → token belongs to the encoded event → token belongs to the selected `eventId` →
+        not revoked → not expired → event PUBLISHED/ACTIVE → attendance window open → geofence configured → no existing record →
+        coordinates/accuracy/timestamp valid → accuracy ≤ event limit → reading not older than `maxLocationAgeSeconds` (and not more than
+        `maxClockSkewSeconds` in the future) → mock location policy → point inside polygon (boundary counts as inside).
+        Every rejection is stored as an attendance attempt; the error `code` is the rejection reason.
+        Rate limited per user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckInRequest' }
+            example:
+              eventId: 3f0c9a52-6a0e-4d8e-9a4b-2f1d3c4b5a69
+              qrData: GEOATTEND:1:3f0c9a52-6a0e-4d8e-9a4b-2f1d3c4b5a69:Q2xhdWRlIGlzIG5vdCBhIHJlYWwgdG9rZW4gaGVyZQ
+              latitude: 8.485
+              longitude: 124.657
+              accuracy: 8.5
+              locationTimestamp: '2026-12-10T01:00:12.000Z'
+              isMocked: false
+      responses:
+        '201':
+          description: Attendance accepted and recorded
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/CheckInResult' } } }
+        '400':
+          description: QR rejected — `INVALID_QR`, `QR_EXPIRED`, `QR_REVOKED`, `QR_EVENT_MISMATCH`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: QR_EXPIRED, message: This QR code has expired. Scan the newest QR code on the organizer’s screen., details: [{ message: Rejected attempt recorded., attemptId: 7d4e2c10-1111-4a2b-9c3d-123456789abc }] } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: State conflict — `EVENT_NOT_ACCEPTING`, `ATTENDANCE_WINDOW_CLOSED`, `GEOFENCE_NOT_CONFIGURED`, `DUPLICATE_ATTENDANCE`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: DUPLICATE_ATTENDANCE, message: Your attendance for this event has already been recorded. } }
+        '422':
+          description: Location rejected — `INVALID_LOCATION`, `LOW_GPS_ACCURACY`, `STALE_LOCATION`, `MOCK_LOCATION_DETECTED`, `OUTSIDE_GEOFENCE`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: OUTSIDE_GEOFENCE, message: Your current location is outside the event venue. } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/attendance:
+    get:
+      operationId: getAttendance
+      tags: [Attendance]
+      summary: List attendance records
+      description: Roles — ADMIN (all), ORGANIZER (own events).
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { $ref: '#/components/parameters/SortOrder' }
+        - { $ref: '#/components/parameters/Search' }
+        - { name: eventId, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AttendanceStatus' } }
+        - { name: method, in: query, schema: { $ref: '#/components/schemas/VerificationMethod' } }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - { name: sortBy, in: query, schema: { type: string, enum: [checkInTime, attendeeName, eventTitle], default: checkInTime } }
+      responses:
+        '200':
+          description: Page of attendance records
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AttendanceRecord' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/attendance/me:
+    get:
+      operationId: getAttendanceMe
+      tags: [Attendance]
+      summary: My attendance history
+      description: Roles — ATTENDEE.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { $ref: '#/components/parameters/SortOrder' }
+      responses:
+        '200':
+          description: Page of own records
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AttendanceRecord' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/attendance/attempts:
+    get:
+      operationId: getAttendanceAttempts
+      tags: [Attendance]
+      summary: List accepted and rejected check-in attempts
+      description: Roles — ADMIN (all), ORGANIZER (own events).
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { $ref: '#/components/parameters/SortOrder' }
+        - { $ref: '#/components/parameters/Search' }
+        - { name: eventId, in: query, schema: { type: string, format: uuid } }
+        - { name: result, in: query, schema: { type: string, enum: [ACCEPTED, REJECTED] } }
+        - { name: reason, in: query, schema: { $ref: '#/components/schemas/RejectionReason' } }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: Page of attempts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AttendanceAttempt' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/attendance/manual:
+    post:
+      operationId: postAttendanceManual
+      tags: [Attendance]
+      summary: Record attendance manually (MANUAL_OVERRIDE)
+      description: Roles — ADMIN, ORGANIZER (own events). Requires a reason; recorded as `MANUAL_OVERRIDE` with geofence result `NOT_CHECKED` — never as GPS verification. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId, reason]
+              properties:
+                eventId: { type: string, format: uuid }
+                attendeeId: { type: string, format: uuid }
+                attendeeIdentifier: { type: string, description: Attendee email or student number (used when attendeeId is not given) }
+                reason: { type: string, minLength: 5, maxLength: 500 }
+            example: { eventId: 3f0c9a52-6a0e-4d8e-9a4b-2f1d3c4b5a69, attendeeIdentifier: 2026-00001, reason: Phone GPS failed; identity verified at the registration desk }
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/AttendanceRecord' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/attendance/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      operationId: getAttendanceById
+      tags: [Attendance]
+      summary: Attendance record details
+      description: Roles — ADMIN, ORGANIZER (own events; includes the attendee's attempts and the event geofence), ATTENDEE (own record only).
+      responses:
+        '200':
+          description: Record
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/AttendanceRecord' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/attendance/{id}/manual-override:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      operationId: patchAttendanceByIdManualOverride
+      tags: [Attendance]
+      summary: Override attendance status
+      description: Roles — ADMIN, ORGANIZER (own events). Sets PRESENT or REVOKED with a mandatory reason; records who and when. The verification method and geofence result are never changed. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, reason]
+              properties:
+                status: { $ref: '#/components/schemas/AttendanceStatus' }
+                reason: { type: string, minLength: 5, maxLength: 500 }
+            example: { status: REVOKED, reason: Attendee left immediately after checking in }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/AttendanceRecord' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/reports/attendance-summary:
+    get:
+      operationId: getReportsAttendanceSummary
+      tags: [Reports]
+      summary: Attendance summary (totals, by event, by date, rejection reasons)
+      description: Roles — ADMIN (system-wide), ORGANIZER (own events).
+      parameters:
+        - { name: eventId, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: Summary
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/AttendanceSummary' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/reports/event-attendance:
+    get:
+      operationId: getReportsEventAttendance
+      tags: [Reports]
+      summary: Event attendance report (attendee list without coordinates)
+      description: Roles — ADMIN, ORGANIZER (own events).
+      parameters:
+        - { name: eventId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Report
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, additionalProperties: true } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/reports/attendance-export:
+    get:
+      operationId: getReportsAttendanceExport
+      tags: [Reports]
+      summary: Export attendance or attempts as CSV
+      description: |
+        Roles — ADMIN, ORGANIZER (own events). UTF-8 with BOM, CRLF line endings, RFC 4180 quoting; cells beginning with `= + - @ TAB CR`
+        are prefixed with an apostrophe (formula-injection protection). Times are Asia/Manila. Precise coordinates are not exported. Audited.
+      parameters:
+        - { name: type, in: query, schema: { type: string, enum: [attendance, attempts], default: attendance } }
+        - { name: eventId, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AttendanceStatus' } }
+        - { name: method, in: query, schema: { $ref: '#/components/schemas/VerificationMethod' } }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: CSV file
+          headers:
+            Content-Disposition: { schema: { type: string }, example: attachment; filename="geoattend-attendance-2026-12-10.csv" }
+          content:
+            text/csv:
+              schema: { type: string }
+              example: "Attendance ID,Event,Event Start (Asia/Manila),Venue,Attendee Name,Student Number,Attendance Date,Check-in Time (Asia/Manila),Verification Method,Status,Geofence Result,GPS Accuracy (m),Source,Override Reason,Overridden By,Overridden At (Asia/Manila)\r\n"
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/audit-logs:
+    get:
+      operationId: getAuditLogs
+      tags: [Audit Logs]
+      summary: List audit log entries
+      description: Roles — ADMIN.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { $ref: '#/components/parameters/SortOrder' }
+        - { $ref: '#/components/parameters/Search' }
+        - { name: action, in: query, schema: { type: string } }
+        - { name: entityType, in: query, schema: { type: string, enum: [USER, EVENT, ATTENDANCE, REPORT, SYSTEM] } }
+        - { name: userId, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: Page of audit entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AuditLog' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/audit-logs/actions:
+    get:
+      operationId: getAuditLogsActions
+      tags: [Audit Logs]
+      summary: Distinct audit actions (for filters)
+      description: Roles — ADMIN.
+      responses:
+        '200':
+          description: Actions
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { type: string } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/settings:
+    get:
+      operationId: getSettings
+      tags: [Settings]
+      summary: Get system settings
+      description: Roles — ADMIN, ORGANIZER.
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Settings' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    patch:
+      operationId: patchSettings
+      tags: [Settings]
+      summary: Update system settings
+      description: Roles — ADMIN. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Settings' }
+            example: { defaultQrTtlSeconds: 30, defaultGpsAccuracyLimit: 30, maxLocationAgeSeconds: 120, rejectMockLocations: true }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Settings' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/settings/retention/run:
+    post:
+      operationId: postSettingsRetentionRun
+      tags: [Settings]
+      summary: Apply the data-retention policy now
+      description: Roles — ADMIN. Removes precise coordinates older than `attendanceRetentionDays` (runs daily automatically). Audited.
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      cutoff: { type: string, format: date-time }
+                      records: { type: integer }
+                      attempts: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: geoattend_rt
+
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    PageSize: { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    SortOrder: { name: sortOrder, in: query, schema: { type: string, enum: [asc, desc], default: desc } }
+    Search: { name: search, in: query, schema: { type: string, maxLength: 100 } }
+    From: { name: from, in: query, description: Start date (Asia/Manila calendar day), schema: { type: string, format: date } }
+    To: { name: to, in: query, description: End date inclusive (Asia/Manila calendar day), schema: { type: string, format: date } }
+    ClientType: { name: X-Client-Type, in: header, description: Send `mobile` to receive the refresh token in the response body, schema: { type: string, enum: [mobile, web] } }
+
+  responses:
+    Session:
+      description: Authenticated session
+      headers:
+        Set-Cookie: { schema: { type: string }, description: 'geoattend_rt refresh cookie (HttpOnly; SameSite=Strict; Path=/api/v1/auth)' }
+      content:
+        application/json:
+          schema: { type: object, properties: { data: { $ref: '#/components/schemas/Session' } } }
+    BadRequest:
+      description: Invalid request (query/path parameters or malformed JSON)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: INVALID_REQUEST, message: Some query parameters are invalid., details: [{ field: pageSize, message: Too big. }] } }
+    Unauthorized:
+      description: Missing, invalid or expired credentials
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: UNAUTHORIZED, message: Authentication is required. } }
+    Forbidden:
+      description: Authenticated but not allowed (role, ownership or inactive account)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: FORBIDDEN, message: You do not have permission to perform this action. } }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: NOT_FOUND, message: Event not found. } }
+    Conflict:
+      description: Duplicate or conflicting operation
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: INVALID_STATUS_TRANSITION, message: Cannot change status from COMPLETED to PUBLISHED. } }
+    ValidationError:
+      description: Request body validation failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: VALIDATION_ERROR, message: Some fields are invalid., details: [{ field: email, message: Must be a valid email address. }] } }
+    TooManyRequests:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: TOO_MANY_REQUESTS, message: Too many login attempts. Please try again later. } }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: VALIDATION_ERROR }
+            message: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  message: { type: string }
+                additionalProperties: true
+    PageMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+    Health:
+      type: object
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        version: { type: string }
+        commitSha: { type: string }
+        database: { type: string, enum: [up, down] }
+        environment: { type: string }
+        uptimeSeconds: { type: integer }
+        timestamp: { type: string, format: date-time }
+    Role: { type: string, enum: [ADMIN, ORGANIZER, ATTENDEE] }
+    AccountStatus: { type: string, enum: [ACTIVE, INACTIVE] }
+    EventStatus: { type: string, enum: [DRAFT, PUBLISHED, ACTIVE, COMPLETED, CANCELLED] }
+    AttendanceStatus: { type: string, enum: [PRESENT, REVOKED] }
+    VerificationMethod: { type: string, enum: [GPS_VERIFIED, MANUAL_OVERRIDE] }
+    GeofenceResult: { type: string, enum: [INSIDE, OUTSIDE, NOT_CHECKED] }
+    RejectionReason:
+      type: string
+      enum: [INVALID_QR, QR_EXPIRED, QR_REVOKED, QR_EVENT_MISMATCH, EVENT_NOT_ACCEPTING, ATTENDANCE_WINDOW_CLOSED, GEOFENCE_NOT_CONFIGURED, INVALID_LOCATION, LOW_GPS_ACCURACY, STALE_LOCATION, MOCK_LOCATION_DETECTED, OUTSIDE_GEOFENCE, DUPLICATE_ATTENDANCE]
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        studentNumber: { type: string, nullable: true }
+        role: { $ref: '#/components/schemas/Role' }
+        status: { $ref: '#/components/schemas/AccountStatus' }
+        privacyConsentAt: { type: string, format: date-time, nullable: true }
+        lastLoginAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Session:
+      type: object
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        accessToken: { type: string }
+        accessTokenExpiresIn: { type: integer, example: 900 }
+        refreshToken: { type: string, description: Only for X-Client-Type mobile }
+        refreshTokenExpiresAt: { type: string, format: date-time, description: Only for X-Client-Type mobile }
+    RegisterRequest:
+      type: object
+      required: [fullName, email, password, privacyConsent]
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 120 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 128, description: Must contain a letter and a number }
+        studentNumber: { type: string, maxLength: 40, nullable: true }
+        privacyConsent: { type: boolean, enum: [true] }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken: { type: string, description: Mobile clients only; browsers use the cookie }
+    UpdateMeRequest:
+      type: object
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 120 }
+        studentNumber: { type: string, maxLength: 40, nullable: true }
+    CreateUserRequest:
+      type: object
+      required: [fullName, email, password, role]
+      properties:
+        fullName: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        role: { $ref: '#/components/schemas/Role' }
+        studentNumber: { type: string, nullable: true }
+    UpdateUserRequest:
+      type: object
+      properties:
+        fullName: { type: string }
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/Role' }
+        status: { $ref: '#/components/schemas/AccountStatus' }
+        studentNumber: { type: string, nullable: true }
+        password: { type: string, minLength: 8, description: Administrator password reset }
+    EventInput:
+      type: object
+      required: [title, description, category, startTime, endTime, attendanceStart, attendanceEnd, venueName, venueAddress]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 150 }
+        description: { type: string, maxLength: 5000 }
+        category: { type: string, enum: [Academic, Seminar, Workshop, Conference, Sports, Cultural, Organization Meeting, Community Service, Other] }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        attendanceStart: { type: string, format: date-time }
+        attendanceEnd: { type: string, format: date-time }
+        venueName: { type: string, maxLength: 150 }
+        venueAddress: { type: string, maxLength: 255 }
+        posterUrl: { type: string, format: uri, nullable: true }
+        expectedAttendees: { type: integer, minimum: 1, nullable: true, description: Used to compute attendance percentage }
+        qrTtlSeconds: { type: integer, minimum: 10, maximum: 300, default: 30 }
+        organizerId: { type: string, format: uuid, description: ADMIN only }
+    EventUpdate:
+      type: object
+      description: Any subset of EventInput fields.
+      properties:
+        title: { type: string }
+        description: { type: string }
+        category: { type: string }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        attendanceStart: { type: string, format: date-time }
+        attendanceEnd: { type: string, format: date-time }
+        venueName: { type: string }
+        venueAddress: { type: string }
+        posterUrl: { type: string, nullable: true }
+        expectedAttendees: { type: integer, nullable: true }
+        qrTtlSeconds: { type: integer }
+        organizerId: { type: string, format: uuid }
+    Event:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string }
+        startTime: { type: string, format: date-time }
+        endTime: { type: string, format: date-time }
+        attendanceStart: { type: string, format: date-time }
+        attendanceEnd: { type: string, format: date-time }
+        venueName: { type: string }
+        venueAddress: { type: string }
+        posterUrl: { type: string, nullable: true }
+        expectedAttendees: { type: integer, nullable: true }
+        qrTtlSeconds: { type: integer }
+        organizerId: { type: string, format: uuid }
+        organizer: { type: object, properties: { id: { type: string }, fullName: { type: string }, email: { type: string } } }
+        status: { $ref: '#/components/schemas/EventStatus' }
+        storedStatus: { $ref: '#/components/schemas/EventStatus' }
+        acceptingAttendance: { type: boolean }
+        hasGeofence: { type: boolean }
+        attendanceCount: { type: integer, description: Managers only }
+        myAttendance: { type: object, nullable: true, description: Attendees only }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    GeoJsonPolygon:
+      type: object
+      required: [type, coordinates]
+      properties:
+        type: { type: string, enum: [Polygon] }
+        coordinates:
+          type: array
+          description: Exactly one linear ring of [longitude, latitude] positions; first and last positions are equal.
+          minItems: 1
+          maxItems: 1
+          items:
+            type: array
+            minItems: 3
+            items: { type: array, minItems: 2, maxItems: 2, items: { type: number } }
+    Geofence:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        eventId: { type: string, format: uuid }
+        boundaryType: { type: string, example: POLYGON }
+        boundary: { $ref: '#/components/schemas/GeoJsonPolygon' }
+        gpsAccuracyLimit: { type: integer }
+        areaSquareMeters: { type: number }
+        updatedById: { type: string, format: uuid, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    IssuedQrToken:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        eventId: { type: string, format: uuid }
+        qrData: { type: string, description: 'GEOATTEND:1:<eventId>:<token>' }
+        issuedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        ttlSeconds: { type: integer }
+        serverTime: { type: string, format: date-time }
+        attendanceEnd: { type: string, format: date-time }
+    QrStatus:
+      type: object
+      properties:
+        active: { type: boolean }
+        token: { type: object, nullable: true, properties: { id: { type: string }, issuedAt: { type: string, format: date-time }, expiresAt: { type: string, format: date-time } } }
+        acceptingAttendance: { type: boolean }
+        eventStatus: { $ref: '#/components/schemas/EventStatus' }
+        attendanceStart: { type: string, format: date-time }
+        attendanceEnd: { type: string, format: date-time }
+        ttlSeconds: { type: integer }
+        serverTime: { type: string, format: date-time }
+    CheckInRequest:
+      type: object
+      required: [qrData, latitude, longitude, accuracy, locationTimestamp]
+      properties:
+        qrData: { type: string, description: Raw text decoded from the QR code }
+        eventId: { type: string, format: uuid, description: Event selected in the app; must match the QR }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        accuracy: { type: number, minimum: 0, description: Horizontal accuracy radius in meters }
+        locationTimestamp: { oneOf: [{ type: string, format: date-time }, { type: integer, description: Epoch milliseconds }] }
+        isMocked: { type: boolean, description: Platform mock-location indicator (risk signal) }
+    CheckInResult:
+      type: object
+      properties:
+        result: { type: string, enum: [ACCEPTED] }
+        message: { type: string, example: Attendance successful. }
+        attendance:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            eventId: { type: string, format: uuid }
+            eventTitle: { type: string }
+            venueName: { type: string }
+            attendeeId: { type: string, format: uuid }
+            attendeeName: { type: string }
+            checkInTime: { type: string, format: date-time }
+            attendanceDate: { type: string, format: date }
+            verificationMethod: { $ref: '#/components/schemas/VerificationMethod' }
+            status: { $ref: '#/components/schemas/AttendanceStatus' }
+            geofenceResult: { $ref: '#/components/schemas/GeofenceResult' }
+            gpsAccuracy: { type: number }
+            mockLocation: { type: boolean }
+    AttendanceRecord:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        eventId: { type: string, format: uuid }
+        attendeeId: { type: string, format: uuid }
+        checkInTime: { type: string, format: date-time }
+        attendanceDate: { type: string, format: date, description: Asia/Manila calendar date }
+        verificationMethod: { $ref: '#/components/schemas/VerificationMethod' }
+        status: { $ref: '#/components/schemas/AttendanceStatus' }
+        qrTokenId: { type: string, format: uuid, nullable: true }
+        latitude: { type: number, nullable: true }
+        longitude: { type: number, nullable: true }
+        gpsAccuracy: { type: number, nullable: true }
+        locationTimestamp: { type: string, format: date-time, nullable: true }
+        geofenceResult: { $ref: '#/components/schemas/GeofenceResult' }
+        mockLocation: { type: boolean }
+        source: { type: string, enum: [MOBILE_APP, WEB_MANUAL] }
+        overrideReason: { type: string, nullable: true }
+        overriddenById: { type: string, format: uuid, nullable: true }
+        overriddenAt: { type: string, format: date-time, nullable: true }
+        event: { type: object, additionalProperties: true }
+        attendee: { type: object, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+    AttendanceAttempt:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        eventId: { type: string, format: uuid, nullable: true }
+        attendeeId: { type: string, format: uuid }
+        qrTokenId: { type: string, format: uuid, nullable: true }
+        attemptedAt: { type: string, format: date-time }
+        latitude: { type: number, nullable: true }
+        longitude: { type: number, nullable: true }
+        gpsAccuracy: { type: number, nullable: true }
+        mockLocation: { type: boolean }
+        result: { type: string, enum: [ACCEPTED, REJECTED] }
+        rejectionReason: { type: string, nullable: true, description: One of the RejectionReason values; null for accepted attempts }
+        geofenceResult: { $ref: '#/components/schemas/GeofenceResult' }
+        responseTimeMs: { type: integer, nullable: true }
+    AttendanceSummary:
+      type: object
+      properties:
+        totals:
+          type: object
+          properties:
+            events: { type: integer }
+            acceptedAttendance: { type: integer }
+            gpsVerified: { type: integer }
+            manualOverride: { type: integer }
+            revoked: { type: integer }
+            uniqueAttendees: { type: integer }
+            acceptedAttempts: { type: integer }
+            rejectedAttempts: { type: integer }
+            duplicateAttempts: { type: integer }
+            totalAttempts: { type: integer }
+            registeredAttendees: { type: integer }
+            expectedAttendees: { type: integer, nullable: true }
+            attendancePercentage: { type: number, nullable: true }
+            acceptanceRate: { type: number, nullable: true }
+        rejectionReasons: { type: array, items: { type: object, properties: { reason: { $ref: '#/components/schemas/RejectionReason' }, count: { type: integer } } } }
+        byEvent: { type: array, items: { type: object, additionalProperties: true } }
+        byDate: { type: array, items: { type: object, properties: { date: { type: string, format: date }, accepted: { type: integer }, rejected: { type: integer } } } }
+    AuditLog:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid, nullable: true }
+        user: { type: object, nullable: true, additionalProperties: true }
+        action: { type: string, example: EVENT_PUBLISHED }
+        entityType: { type: string, example: EVENT }
+        entityId: { type: string, nullable: true }
+        description: { type: string }
+        metadata: { type: object, nullable: true, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+    Settings:
+      type: object
+      properties:
+        defaultQrTtlSeconds: { type: integer, minimum: 10, maximum: 300 }
+        defaultGpsAccuracyLimit: { type: integer, minimum: 5, maximum: 200 }
+        maxLocationAgeSeconds: { type: integer, minimum: 10, maximum: 600 }
+        maxClockSkewSeconds: { type: integer, minimum: 0, maximum: 300 }
+        rejectMockLocations: { type: boolean }
+        attendanceRetentionDays: { type: integer, minimum: 30, maximum: 3650 }
