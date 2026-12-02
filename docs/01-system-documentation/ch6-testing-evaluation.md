@@ -97,8 +97,7 @@ bearer header, error conversion, network error, token refresh and retry, organiz
 
 ## 6.6 Integration (end-to-end) test results
 
-`npx playwright test` against `http://127.0.0.1:18080` (the Docker Compose deployment of commit `284c87a`):
-**4 tests, 4 passed (55.4 s).**
+`npx playwright test` against `http://127.0.0.1:18080` (Docker Compose deployment): **4 tests, 4 passed** on commit `284c87a` (55.4 s) and again on the final deployed commit `78931fd` (32.1 s).
 
 1. Organizer logs in → creates an event through the form (10-second QR) → draws a rectangle geofence on the real Leaflet
    map after "My location" → saves → previews and publishes → opens the live QR (token captured from the API response)

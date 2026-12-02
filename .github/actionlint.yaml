@@ -1,0 +1,4 @@
+# Custom labels of the self-hosted deployment runner (see docs/operations/self-hosted-runner.md)
+self-hosted-runner:
+  labels:
+    - geoattend-prod

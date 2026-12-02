@@ -211,7 +211,8 @@ test.describe.serial('GeoAttend attendance workflow', () => {
 
     await page.getByRole('link', { name: 'Users' }).click();
     await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
-    await expect(page.getByText('organizer@geoattend.local')).toBeVisible();
+    await page.getByLabel('Role').selectOption('ORGANIZER');
+    await expect(page.getByText('organizer@geoattend.local', { exact: true })).toBeVisible();
     await shot(page, '14-users');
 
     await page.getByRole('link', { name: 'Audit logs' }).click();

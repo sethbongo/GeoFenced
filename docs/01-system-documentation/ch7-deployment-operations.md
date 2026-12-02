@@ -39,7 +39,7 @@ plain HTTP).
 
 ## 7.4 GitHub Actions workflow
 
-Described in §5.10. Status: the workflow file is complete and the deploy logic it calls (`scripts/deploy.sh`) was executed
+Described in §5.10. Status: the workflow file is complete and passes `actionlint` (including shellcheck of its scripts) with no findings; the deploy logic it calls (`scripts/deploy.sh`) was executed
 successfully on the local Docker host several times (§7.6). The workflow itself has **not yet run on GitHub**, because the
 repository has not been pushed from this environment and no runner is registered.
 
@@ -60,7 +60,8 @@ in `/opt/geoattend/.env` on the server, not in GitHub; the `production` environm
 | `4e3ce8e` | **Failed (correctly)** | Docker Hub DNS lookup failed during build; script printed logs and exited 1 without reporting success |
 | `1758630` | **Failed (correctly)** | Registry DNS failure; led to adding build retries and making `--pull` optional |
 | `8e8eb72` | Success | Health reported `8e8eb72…`, matching `git rev-parse HEAD` |
-| `284c87a` | Success | Health reported `284c87a…`; used for the E2E run and the evaluation |
+| `284c87a` | Success | Health reported `284c87a…`; used for the evaluation and backup/restore test |
+| `78931fd` | Success | Final deployment; health reported `78931fd…`; final E2E run 4/4 passed |
 
 ## 7.7 Environment variables
 

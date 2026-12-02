@@ -1,0 +1,184 @@
+% GeoAttend IEEE conference paper. Compile with pdflatex (or upload to Overleaf); IEEEtran.cls ships with TeX Live/MiKTeX.
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{GeoAttend: A Geofenced QR Code-Based Event Attendance Management System}
+
+\author{\IEEEauthorblockN{(Author names to be filled in by the team)}
+\IEEEauthorblockA{College of Information Technology\\
+(Institution), Philippines\\
+(email addresses)}}
+
+\maketitle
+
+\begin{abstract}
+Event attendance in universities is still commonly recorded with sign-in sheets or static QR codes, which can be signed
+or scanned on behalf of absent attendees. This paper presents GeoAttend, a web and mobile attendance system that accepts a
+check-in only when an attendee scans a QR code that expires after 30 seconds and the attendee's phone reports a GPS position
+inside a polygon geofence drawn by the organizer. All decisions are made by a Node.js server: QR tokens are 256-bit random
+values stored only as SHA-256 hashes, GPS readings are checked for accuracy, freshness and a platform mock-location flag,
+point-in-polygon membership is computed with Turf.js under an explicit boundary rule, and a database uniqueness constraint
+prevents duplicate attendance even under concurrent requests. The system comprises a React console, a Flutter Android
+application, a PostgreSQL database and a Docker Compose deployment with a GitHub Actions pipeline. In a controlled
+evaluation of 34 geofence cases and 15 QR cases against the deployed system, every case produced the expected decision and
+reason (0\% false acceptance and 0\% false rejection), with a mean check-in round trip of 22~ms and mean server processing
+time of 10.2~ms. 223 automated tests pass with 97.9\% backend line coverage. Real-world GPS error, spoofing on compromised
+devices and user acceptance remain to be assessed in field studies.
+\end{abstract}
+
+\begin{IEEEkeywords}
+attendance system, geofencing, GPS, QR code, mobile application, point-in-polygon, web application
+\end{IEEEkeywords}
+
+\section{Introduction}
+Attendance at seminars, orientations and organization events often determines grades, scholarships or clearance, so its
+record must be trustworthy. Paper sheets allow proxy signatures and require manual encoding; a static QR code is effectively
+a shared password that can be photographed and forwarded. Smartphones offer two complementary signals: the ability to see a
+code that changes every few seconds proves recent line of sight to the organizer's screen, and the GPS position shows
+whether the device is inside the venue.
+
+GeoAttend combines both signals and moves every decision to the server. Its contributions are: (1) a check-in protocol
+that pairs short-lived hashed QR tokens with server-side polygon geofencing and explicit accuracy, freshness, mock-location
+and boundary rules; (2) a complete open implementation with web, mobile, API, database, deployment and CI/CD components;
+and (3) a measured evaluation of the verification rules on a deployed instance.
+
+\section{Related Work}
+Masalha and Hirzallah~\cite{masalha} displayed an encrypted QR code that students scan, with the server also performing
+identity and location checks, and reported about 90\% less time spent on attendance. Che Fauzi \emph{et al.}~\cite{techclass}
+built TECH-CLASS, which uses Android's geofencing API and Firebase to mark students present inside classroom geofences and
+evaluated it with the System Usability Scale; the geofence decision is made on the device. Zandbergen and
+Barbeau~\cite{zandbergen} found that phone GPS fixes are almost always available but less accurate indoors, and that the
+accuracy a phone reports correlates poorly with its actual error, motivating conservative, venue-tuned thresholds.
+Point-in-polygon testing is a classic computational-geometry problem~\cite{haines}; geographic data are exchanged as
+GeoJSON~\cite{geojson}, whose longitude-latitude order is a common source of defects. Base maps come from
+OpenStreetMap~\cite{osm}. GeoAttend differs from prior systems by never trusting a client decision, by using arbitrary
+polygons, and by reporting measured verification behaviour.
+
+\section{System Design}
+\subsection{Architecture}
+A React console (administrators, organizers) and a Flutter app (attendees) call one REST API (Express, TypeScript) through
+a Caddy reverse proxy; only the API accesses PostgreSQL, which runs on an internal network. Three roles are enforced on
+the server: administrators manage all data, organizers manage only their events, attendees see published events and
+their own records.
+
+\subsection{Data model}
+Nine tables store users, refresh tokens, events, geofences, QR tokens, attendance records, attendance attempts, audit logs
+and settings. Attendance records carry \texttt{UNIQUE(event\_id, attendee\_id)}; every submission, accepted or rejected,
+is stored as an attempt with a reason code and processing time. History tables reference events and users with
+\texttt{ON DELETE RESTRICT}.
+
+\subsection{QR tokens}
+The organizer's live page requests a token every few seconds. The server generates 32 random bytes, returns
+\texttt{GEOATTEND:1:<event>:<token>} once, and stores only its SHA-256 hash with an expiry of 30~s (configurable
+10--300~s) that never exceeds the attendance window. Tokens are issued only while the event accepts attendance; any number
+of attendees may use a token before it expires, and organizers can revoke all active tokens.
+
+\subsection{Check-in verification}
+The app submits the QR text, the selected event, latitude, longitude, accuracy, reading timestamp and the platform
+mock-location flag. The server checks, in order: payload format; token existence and event association; selected event;
+revocation; expiry; event status and attendance window; geofence presence; absence of a previous record; coordinate
+validity; accuracy $\le$ the event limit (30~m default); reading age $\le$ 120~s and at most 60~s in the future; mock-location
+policy; and point-in-polygon membership using Turf.js, where points on an edge or vertex count as inside. The decision uses
+the reported point rather than its accuracy circle. Acceptance inserts the record and the accepted attempt in one
+transaction; a concurrent duplicate violates the unique constraint and is converted into a duplicate rejection.
+
+\subsection{Security and privacy}
+Passwords use Argon2id~\cite{argon2}; access tokens are 15-minute JWTs~\cite{jwt}; refresh tokens are rotated, hashed and
+revoked on reuse. The API applies security headers, an origin allow-list, rate limits, validation and a uniform error
+envelope, addressing the OWASP Top~10~\cite{owasp}. In line with the Philippine Data Privacy Act~\cite{dpa}, attendees
+consent at registration, location is read once per check-in with foreground permission only, coordinates are excluded from
+exports and erased after a configurable retention period.
+
+\section{Implementation and Deployment}
+The API uses Node.js~24, Express~5, Prisma~7 and PostgreSQL~17; the console uses React~19, Vite, Tailwind CSS, Leaflet and
+Leaflet-Geoman for drawing polygons; the app uses Flutter~3.50 with Riverpod, Dio, Geolocator and mobile\_scanner, with
+location, camera and storage behind interfaces so that tests use fakes. The OpenAPI~3 specification~\cite{openapi} is served at
+\texttt{/api/docs}; a test fails if any of the 41 operations is undocumented or the exported copy differs. Docker Compose
+runs the database, API, web and proxy containers. A deploy script builds the images, starts them, applies migrations,
+polls \texttt{/api/health} and fails unless the reported commit equals the deployed commit; GitHub Actions runs linting,
+type checks, tests, coverage, an APK build and Playwright end-to-end tests on pull requests, and invokes the deploy script
+on a self-hosted runner after merges to \texttt{main}.
+
+\section{Evaluation}
+\subsection{Automated tests}
+On the reference machine (Windows~11, Ryzen~5~5500U), 157 backend tests (Vitest, Supertest, real PostgreSQL), 24 web
+component tests, 38 Flutter tests and 4 end-to-end tests against the Docker deployment pass. Backend line coverage is
+97.88\%. The end-to-end suite exposed two defects invisible to unit tests (a map plugin crashing in the production bundle and
+an inaccessible QR element), and a concurrency test exposed a race in settings initialisation; all were fixed.
+
+\subsection{Geofence and QR verification}
+A harness submitted controlled check-ins to the deployed system (Table~\ref{tab:eval}). The venue was an 89~m~$\times$~88~m
+rectangle with a 30~m accuracy limit; each case used a fresh account and token. Geofence cases covered interior points,
+1~m inside and outside edges, exact edges and vertices, distances from 3~m to 5~km, accuracies from 1~m to 150~m, stale and
+future-dated readings, swapped coordinates, out-of-range and missing values, and a mock-location flag. QR cases covered
+valid, expired, unknown, malformed, revoked, other-event and tampered tokens, a token shared by five attendees, a repeat
+scan and six simultaneous requests.
+
+\begin{table}[t]
+\caption{Verification results on the deployed system}
+\label{tab:eval}
+\centering
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Measure & Geofence & QR \\
+\midrule
+Cases (expected accept / reject) & 34 (16/18) & 15 (8/7) \\
+Correct decision and reason & 34 & 15 \\
+Verification accuracy & 100\% & 100\% \\
+False acceptance rate & 0\% & 0\% \\
+False rejection rate & 0\% & 0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Over 49 requests through the reverse proxy on loopback, the mean round trip was 21.98~ms (median 19.29~ms, 95th percentile
+39.22~ms) and the mean server processing time recorded per attempt was 10.2~ms (95th percentile 19~ms).
+
+\subsection{Usability}
+User acceptance testing with at least five target users using the System Usability Scale~\cite{brooke,bangor} and an
+ISO/IEC~25010~\cite{iso25010} questionnaire has been prepared but not yet conducted; no usability results are claimed.
+
+\section{Discussion}
+The results show that the server applies its rules exactly, including edge cases that commonly cause defects: boundary
+points, coordinate order, stale readings and simultaneous duplicates. They do not measure real-world positioning error,
+because coordinates were synthetic. Indoors, phones may report accuracies above 30~m~\cite{zandbergen}, which would cause
+false rejections; the limit is therefore configurable per event and should be set after on-site testing. GPS can be
+spoofed on rooted devices; the mock-location flag and the 30-second QR code raise the effort required but do not prevent a
+determined attacker who relays the live code to a spoofing device. Organizers retain manual overrides, which are always
+labelled and audited.
+
+\section{Conclusion and Future Work}
+GeoAttend demonstrates that combining short-lived hashed QR tokens with server-side polygon geofencing yields an
+attendance process that rejects shared codes, off-site scans and duplicates, with verification costing about 10~ms of
+server time. Future work includes field accuracy studies across phone models and venues, the planned usability evaluation,
+public HTTPS deployment, device attestation or Bluetooth beacons for stronger anti-spoofing, an iOS build and multi-polygon
+venues.
+
+\section*{Acknowledgment}
+The authors thank the ITSD~85 instructor and the volunteers who will take part in the user acceptance test. Map data
+\copyright\ OpenStreetMap contributors.
+
+\begin{thebibliography}{99}
+\bibitem{masalha} F. Masalha and N. Hirzallah, ``A students attendance system using QR code,'' \emph{Int. J. Adv. Comput. Sci. Appl.}, vol.~5, no.~3, 2014, doi: 10.14569/IJACSA.2014.050310.
+\bibitem{techclass} A. A. Che Fauzi \emph{et al.}, ``TECH-CLASS: A geofencing-driven attendance management system for higher education,'' \emph{J. Math. Comput. Sci.}, vol.~11, no.~2, doi: 10.24191/jmcs.v11i2.9707.
+\bibitem{zandbergen} P. A. Zandbergen and S. J. Barbeau, ``Positional accuracy of assisted GPS data from high-sensitivity GPS-enabled mobile phones,'' \emph{J. Navig.}, vol.~64, no.~3, pp.~381--399, 2011, doi: 10.1017/S0373463311000051.
+\bibitem{haines} E. Haines, ``Point in polygon strategies,'' in \emph{Graphics Gems IV}, P. S. Heckbert, Ed. Boston, MA, USA: Academic Press, 1994, pp.~24--46.
+\bibitem{geojson} H. Butler, M. Daly, A. Doyle, S. Gillies, S. Hagen, and T. Schaub, ``The GeoJSON format,'' IETF RFC 7946, 2016.
+\bibitem{osm} M. Haklay and P. Weber, ``OpenStreetMap: User-generated street maps,'' \emph{IEEE Pervasive Comput.}, vol.~7, no.~4, pp.~12--18, 2008, doi: 10.1109/MPRV.2008.80.
+\bibitem{argon2} A. Biryukov, D. Dinu, and D. Khovratovich, ``Argon2: New generation of memory-hard functions for password hashing and other applications,'' in \emph{Proc. IEEE EuroS\&P}, 2016, pp.~292--302.
+\bibitem{jwt} M. Jones, J. Bradley, and N. Sakimura, ``JSON Web Token (JWT),'' IETF RFC 7519, 2015.
+\bibitem{owasp} OWASP Foundation, ``OWASP Top 10:2021,'' 2021. [Online]. Available: \url{https://owasp.org/Top10/}
+\bibitem{dpa} Republic of the Philippines, \emph{Republic Act No. 10173: Data Privacy Act of 2012}, 2012.
+\bibitem{openapi} OpenAPI Initiative, ``OpenAPI Specification v3.0.3,'' 2020. [Online]. Available: \url{https://spec.openapis.org/oas/v3.0.3}
+\bibitem{brooke} J. Brooke, ``SUS: A `quick and dirty' usability scale,'' in \emph{Usability Evaluation in Industry}, London, U.K.: Taylor \& Francis, 1996, pp.~189--194.
+\bibitem{bangor} A. Bangor, P. Kortum, and J. Miller, ``Determining what individual SUS scores mean: Adding an adjective rating scale,'' \emph{J. Usability Stud.}, vol.~4, no.~3, pp.~114--123, 2009.
+\bibitem{iso25010} \emph{Systems and Software Quality Models}, ISO/IEC 25010:2011.
+\end{thebibliography}
+
+\end{document}
