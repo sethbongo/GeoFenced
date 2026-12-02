@@ -35,7 +35,16 @@ on_failure() {
 trap on_failure ERR
 
 echo "==> Building images"
-if [ "${PULL:-0}" = "1" ]; then "${COMPOSE[@]}" build --pull; else "${COMPOSE[@]}" build; fi
+BUILD_ARGS=()
+[ "${PULL:-0}" = "1" ] && BUILD_ARGS+=(--pull)
+built=0
+for attempt in 1 2 3; do
+  # Retries absorb transient registry/DNS failures; a real build error fails all three attempts.
+  if "${COMPOSE[@]}" build "${BUILD_ARGS[@]}"; then built=1; break; fi
+  echo "Build attempt ${attempt} failed; retrying in 10 s..." >&2
+  sleep 10
+done
+[ "$built" = "1" ] || on_failure
 
 echo "==> Starting / updating services"
 "${COMPOSE[@]}" up -d --remove-orphans
