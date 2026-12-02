@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "edu.geoattend.geoattend_mobile"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android requires compiling against API 37 (backward compatible; targetSdk unchanged).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

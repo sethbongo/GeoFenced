@@ -1,0 +1,991 @@
+{
+  "runId": "mx5johp5",
+  "executedAt": "2026-12-02T03:07:09.438Z",
+  "environment": {
+    "target": "http://127.0.0.1:18080",
+    "api": {
+      "status": "ok",
+      "version": "1.0.0",
+      "commitSha": "284c87a834ed813ae47793ab8bbec3b5004c9d24",
+      "database": "up",
+      "environment": "production",
+      "uptimeSeconds": 328,
+      "timestamp": "2026-12-02T03:06:53.503Z"
+    },
+    "client": {
+      "os": "Windows_NT 10.0.26300",
+      "node": "v24.13.0",
+      "cpu": "AMD Ryzen 5 5500U with Radeon Graphics         ",
+      "network": "loopback via Caddy reverse proxy (Docker Compose)"
+    },
+    "geofence": {
+      "boundary": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.656,
+              8.4848
+            ],
+            [
+              124.6568,
+              8.4848
+            ],
+            [
+              124.6568,
+              8.4856
+            ],
+            [
+              124.656,
+              8.4856
+            ],
+            [
+              124.656,
+              8.4848
+            ]
+          ]
+        ]
+      },
+      "approxSizeMeters": {
+        "northSouth": 88.46,
+        "eastWest": 88.08
+      },
+      "gpsAccuracyLimitM": 30,
+      "boundaryRule": "points on an edge or vertex count as inside"
+    }
+  },
+  "metrics": {
+    "geofence": {
+      "cases": 34,
+      "correct": 34,
+      "accuracyPct": 100,
+      "expectedAccept": 16,
+      "expectedReject": 18,
+      "falseAcceptances": 0,
+      "falseRejections": 0,
+      "falseAcceptanceRatePct": 0,
+      "falseRejectionRatePct": 0
+    },
+    "qr": {
+      "cases": 15,
+      "correct": 15,
+      "accuracyPct": 100,
+      "expectedAccept": 8,
+      "expectedReject": 7,
+      "falseAcceptances": 0,
+      "falseRejections": 0,
+      "falseAcceptanceRatePct": 0,
+      "falseRejectionRatePct": 0
+    },
+    "overall": {
+      "cases": 49,
+      "correct": 49,
+      "accuracyPct": 100,
+      "expectedAccept": 24,
+      "expectedReject": 25,
+      "falseAcceptances": 0,
+      "falseRejections": 0,
+      "falseAcceptanceRatePct": 0,
+      "falseRejectionRatePct": 0
+    },
+    "roundTripMs": {
+      "n": 49,
+      "mean": 21.98,
+      "median": 19.29,
+      "p95": 39.22,
+      "min": 11.43,
+      "max": 62.78
+    },
+    "serverProcessingMs": {
+      "n": 49,
+      "mean": 10.2,
+      "median": 9,
+      "p95": 19,
+      "min": 4,
+      "max": 24
+    }
+  },
+  "results": [
+    {
+      "id": "G01",
+      "group": "geofence",
+      "description": "Venue center, accuracy 8 m",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.6564,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:06:51.886Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 36.14350000000002,
+      "correct": true
+    },
+    {
+      "id": "G02",
+      "group": "geofence",
+      "description": "Inside, 20 m north of center",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.48538087434659,
+        "longitude": 124.6564,
+        "accuracy": 10,
+        "locationTimestamp": "2026-12-02T03:06:52.029Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 23.758100000000013,
+      "correct": true
+    },
+    {
+      "id": "G03",
+      "group": "geofence",
+      "description": "Inside, 20 m south of center",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485019125653407,
+        "longitude": 124.6564,
+        "accuracy": 12,
+        "locationTimestamp": "2026-12-02T03:06:52.208Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 25.554200000000037,
+      "correct": true
+    },
+    {
+      "id": "G04",
+      "group": "geofence",
+      "description": "Inside, 20 m east of center",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.65658165058029,
+        "accuracy": 6,
+        "locationTimestamp": "2026-12-02T03:06:52.318Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 25.57529999999997,
+      "correct": true
+    },
+    {
+      "id": "G05",
+      "group": "geofence",
+      "description": "Inside, 20 m west of center",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.65621834941972,
+        "accuracy": 15,
+        "locationTimestamp": "2026-12-02T03:06:52.402Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 19.060500000000047,
+      "correct": true
+    },
+    {
+      "id": "G06",
+      "group": "geofence",
+      "description": "Inside, near NE corner (5 m in)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485554781413352,
+        "longitude": 124.65675458735494,
+        "accuracy": 9,
+        "locationTimestamp": "2026-12-02T03:06:52.480Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 22.373299999999972,
+      "correct": true
+    },
+    {
+      "id": "G07",
+      "group": "geofence",
+      "description": "Inside, near SW corner (5 m in)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.484845218586647,
+        "longitude": 124.65604541264507,
+        "accuracy": 9,
+        "locationTimestamp": "2026-12-02T03:06:52.563Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 21.906600000000026,
+      "correct": true
+    },
+    {
+      "id": "G08",
+      "group": "geofence",
+      "description": "Inside, near NW corner (5 m in)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485554781413352,
+        "longitude": 124.65604541264507,
+        "accuracy": 18,
+        "locationTimestamp": "2026-12-02T03:06:52.645Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 19.29079999999999,
+      "correct": true
+    },
+    {
+      "id": "G09",
+      "group": "geofence",
+      "description": "Inside, near SE corner (5 m in)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.484845218586647,
+        "longitude": 124.65675458735494,
+        "accuracy": 22,
+        "locationTimestamp": "2026-12-02T03:06:52.728Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 19.746000000000095,
+      "correct": true
+    },
+    {
+      "id": "G10",
+      "group": "geofence",
+      "description": "Near boundary, 1 m inside north edge",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485590956282671,
+        "longitude": 124.6564,
+        "accuracy": 5,
+        "locationTimestamp": "2026-12-02T03:06:52.805Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 20.49039999999991,
+      "correct": true
+    },
+    {
+      "id": "G11",
+      "group": "geofence",
+      "description": "Near boundary, 1 m inside east edge",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.65679091747099,
+        "accuracy": 5,
+        "locationTimestamp": "2026-12-02T03:06:52.885Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 20.489100000000008,
+      "correct": true
+    },
+    {
+      "id": "G12",
+      "group": "geofence",
+      "description": "Exactly on south edge (boundary rule: inside)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.4848,
+        "longitude": 124.6564,
+        "accuracy": 5,
+        "locationTimestamp": "2026-12-02T03:06:52.964Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 25.393299999999726,
+      "correct": true
+    },
+    {
+      "id": "G13",
+      "group": "geofence",
+      "description": "Exactly on SW vertex (boundary rule: inside)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.4848,
+        "longitude": 124.656,
+        "accuracy": 5,
+        "locationTimestamp": "2026-12-02T03:06:53.071Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 28.028799999999592,
+      "correct": true
+    },
+    {
+      "id": "G14",
+      "group": "geofence",
+      "description": "Near boundary, 1 m outside north edge",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485609043717329,
+        "longitude": 124.6564,
+        "accuracy": 5,
+        "locationTimestamp": "2026-12-02T03:06:53.186Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "OUTSIDE_GEOFENCE",
+      "actual": "REJECTED",
+      "actualCode": "OUTSIDE_GEOFENCE",
+      "httpStatus": 422,
+      "roundTripMs": 23.44860000000017,
+      "correct": true
+    },
+    {
+      "id": "G15",
+      "group": "geofence",
+      "description": "Near boundary, 3 m outside east edge",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.65682724758705,
+        "accuracy": 5,
+        "locationTimestamp": "2026-12-02T03:06:53.293Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "OUTSIDE_GEOFENCE",
+      "actual": "REJECTED",
+      "actualCode": "OUTSIDE_GEOFENCE",
+      "httpStatus": 422,
+      "roundTripMs": 18.565099999999802,
+      "correct": true
+    },
+    {
+      "id": "G16",
+      "group": "geofence",
+      "description": "Outside, 10 m west of west edge",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.65590917470986,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:06:53.369Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "OUTSIDE_GEOFENCE",
+      "actual": "REJECTED",
+      "actualCode": "OUTSIDE_GEOFENCE",
+      "httpStatus": 422,
+      "roundTripMs": 14.067700000000059,
+      "correct": true
+    },
+    {
+      "id": "G17",
+      "group": "geofence",
+      "description": "Outside, 25 m south of south edge",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.48457390706676,
+        "longitude": 124.6564,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:06:53.444Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "OUTSIDE_GEOFENCE",
+      "actual": "REJECTED",
+      "actualCode": "OUTSIDE_GEOFENCE",
+      "httpStatus": 422,
+      "roundTripMs": 14.347400000000107,
+      "correct": true
+    },
+    {
+      "id": "G18",
+      "group": "geofence",
+      "description": "Outside, 100 m north",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.486504371732957,
+        "longitude": 124.6564,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:06:53.520Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "OUTSIDE_GEOFENCE",
+      "actual": "REJECTED",
+      "actualCode": "OUTSIDE_GEOFENCE",
+      "httpStatus": 422,
+      "roundTripMs": 15.730799999999817,
+      "correct": true
+    },
+    {
+      "id": "G19",
+      "group": "geofence",
+      "description": "Outside, 1 km east",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.66548252901417,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:06:53.592Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "OUTSIDE_GEOFENCE",
+      "actual": "REJECTED",
+      "actualCode": "OUTSIDE_GEOFENCE",
+      "httpStatus": 422,
+      "roundTripMs": 20.741899999999987,
+      "correct": true
+    },
+    {
+      "id": "G20",
+      "group": "geofence",
+      "description": "Outside, about 5 km away",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.516853010653499,
+        "longitude": 124.68818885154955,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:06:53.693Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "OUTSIDE_GEOFENCE",
+      "actual": "REJECTED",
+      "actualCode": "OUTSIDE_GEOFENCE",
+      "httpStatus": 422,
+      "roundTripMs": 21.027599999999893,
+      "correct": true
+    },
+    {
+      "id": "G21",
+      "group": "geofence",
+      "description": "Outside diagonal, 5 m beyond NE corner",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485645218586647,
+        "longitude": 124.65684541264507,
+        "accuracy": 5,
+        "locationTimestamp": "2026-12-02T03:06:53.777Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "OUTSIDE_GEOFENCE",
+      "actual": "REJECTED",
+      "actualCode": "OUTSIDE_GEOFENCE",
+      "httpStatus": 422,
+      "roundTripMs": 15.842999999999847,
+      "correct": true
+    },
+    {
+      "id": "G22",
+      "group": "geofence",
+      "description": "Outside 10 m, accuracy circle overlaps venue (point rule)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485690437173295,
+        "longitude": 124.6564,
+        "accuracy": 20,
+        "locationTimestamp": "2026-12-02T03:06:53.854Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "OUTSIDE_GEOFENCE",
+      "actual": "REJECTED",
+      "actualCode": "OUTSIDE_GEOFENCE",
+      "httpStatus": 422,
+      "roundTripMs": 16.026000000000295,
+      "correct": true
+    },
+    {
+      "id": "G23",
+      "group": "geofence",
+      "description": "Inside, accuracy exactly at 30 m limit",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.6564,
+        "accuracy": 30,
+        "locationTimestamp": "2026-12-02T03:06:53.931Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 19.526800000000094,
+      "correct": true
+    },
+    {
+      "id": "G24",
+      "group": "geofence",
+      "description": "Inside, accuracy 30.5 m (just over limit)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.6564,
+        "accuracy": 30.5,
+        "locationTimestamp": "2026-12-02T03:06:54.016Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "LOW_GPS_ACCURACY",
+      "actual": "REJECTED",
+      "actualCode": "LOW_GPS_ACCURACY",
+      "httpStatus": 422,
+      "roundTripMs": 18.2195999999999,
+      "correct": true
+    },
+    {
+      "id": "G25",
+      "group": "geofence",
+      "description": "Inside, accuracy 45 m",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.6564,
+        "accuracy": 45,
+        "locationTimestamp": "2026-12-02T03:06:54.111Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "LOW_GPS_ACCURACY",
+      "actual": "REJECTED",
+      "actualCode": "LOW_GPS_ACCURACY",
+      "httpStatus": 422,
+      "roundTripMs": 15.478799999999865,
+      "correct": true
+    },
+    {
+      "id": "G26",
+      "group": "geofence",
+      "description": "Inside, accuracy 150 m (cell-tower fix)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.6564,
+        "accuracy": 150,
+        "locationTimestamp": "2026-12-02T03:06:54.183Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "LOW_GPS_ACCURACY",
+      "actual": "REJECTED",
+      "actualCode": "LOW_GPS_ACCURACY",
+      "httpStatus": 422,
+      "roundTripMs": 14.131400000000212,
+      "correct": true
+    },
+    {
+      "id": "G27",
+      "group": "geofence",
+      "description": "Inside, accuracy 1 m",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485290437173294,
+        "longitude": 124.65630917470986,
+        "accuracy": 1,
+        "locationTimestamp": "2026-12-02T03:06:54.253Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 18.919600000000173,
+      "correct": true
+    },
+    {
+      "id": "G28",
+      "group": "geofence",
+      "description": "Inside, reading 90 s old (within 120 s limit)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.6564,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:05:26.326Z",
+        "isMocked": false
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 18.207099999999627,
+      "correct": true
+    },
+    {
+      "id": "G29",
+      "group": "geofence",
+      "description": "Inside, reading 5 minutes old (stale)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.6564,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:01:56.403Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "STALE_LOCATION",
+      "actual": "REJECTED",
+      "actualCode": "STALE_LOCATION",
+      "httpStatus": 422,
+      "roundTripMs": 13.01150000000007,
+      "correct": true
+    },
+    {
+      "id": "G30",
+      "group": "geofence",
+      "description": "Inside, reading dated 3 minutes in the future",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.6564,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:09:56.491Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "STALE_LOCATION",
+      "actual": "REJECTED",
+      "actualCode": "STALE_LOCATION",
+      "httpStatus": 422,
+      "roundTripMs": 19.112500000000182,
+      "correct": true
+    },
+    {
+      "id": "G31",
+      "group": "geofence",
+      "description": "Latitude/longitude swapped (lat = 124.6564)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 124.6564,
+        "longitude": 8.485199999999999,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:06:54.568Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "INVALID_LOCATION",
+      "actual": "REJECTED",
+      "actualCode": "INVALID_LOCATION",
+      "httpStatus": 422,
+      "roundTripMs": 14.01700000000028,
+      "correct": true
+    },
+    {
+      "id": "G32",
+      "group": "geofence",
+      "description": "Latitude out of range (95)",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 95,
+        "longitude": 124.6564,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:06:54.639Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "INVALID_LOCATION",
+      "actual": "REJECTED",
+      "actualCode": "INVALID_LOCATION",
+      "httpStatus": 422,
+      "roundTripMs": 14.595400000000154,
+      "correct": true
+    },
+    {
+      "id": "G33",
+      "group": "geofence",
+      "description": "Accuracy missing",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.6564,
+        "locationTimestamp": "2026-12-02T03:06:54.710Z",
+        "isMocked": false
+      },
+      "expected": "REJECTED",
+      "expectedCode": "INVALID_LOCATION",
+      "actual": "REJECTED",
+      "actualCode": "INVALID_LOCATION",
+      "httpStatus": 422,
+      "roundTripMs": 17.440900000000056,
+      "correct": true
+    },
+    {
+      "id": "G34",
+      "group": "geofence",
+      "description": "Inside, platform reports mock location",
+      "input": {
+        "eventId": "88a03a50-fc16-4fce-95ec-89a230d77ac9",
+        "latitude": 8.485199999999999,
+        "longitude": 124.6564,
+        "accuracy": 8,
+        "locationTimestamp": "2026-12-02T03:06:54.785Z",
+        "isMocked": true
+      },
+      "expected": "REJECTED",
+      "expectedCode": "MOCK_LOCATION_DETECTED",
+      "actual": "REJECTED",
+      "actualCode": "MOCK_LOCATION_DETECTED",
+      "httpStatus": 422,
+      "roundTripMs": 19.453500000000076,
+      "correct": true
+    },
+    {
+      "id": "Q01",
+      "group": "qr",
+      "description": "Valid, current token",
+      "input": {
+        "qr": "Valid, current token"
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 24.54930000000013,
+      "correct": true
+    },
+    {
+      "id": "Q02",
+      "group": "qr",
+      "description": "Expired token (10 s validity, used after 11 s)",
+      "input": {
+        "qr": "Expired token (10 s validity, used after 11 s)"
+      },
+      "expected": "REJECTED",
+      "expectedCode": "QR_EXPIRED",
+      "actual": "REJECTED",
+      "actualCode": "QR_EXPIRED",
+      "httpStatus": 400,
+      "roundTripMs": 17.743400000001202,
+      "correct": true
+    },
+    {
+      "id": "Q03",
+      "group": "qr",
+      "description": "Unknown random token (well-formed)",
+      "input": {
+        "qr": "Unknown random token (well-formed)"
+      },
+      "expected": "REJECTED",
+      "expectedCode": "INVALID_QR",
+      "actual": "REJECTED",
+      "actualCode": "INVALID_QR",
+      "httpStatus": 400,
+      "roundTripMs": 15.305399999999281,
+      "correct": true
+    },
+    {
+      "id": "Q04",
+      "group": "qr",
+      "description": "Malformed QR text (a URL)",
+      "input": {
+        "qr": "Malformed QR text (a URL)"
+      },
+      "expected": "REJECTED",
+      "expectedCode": "INVALID_QR",
+      "actual": "REJECTED",
+      "actualCode": "INVALID_QR",
+      "httpStatus": 400,
+      "roundTripMs": 11.434300000000803,
+      "correct": true
+    },
+    {
+      "id": "Q05",
+      "group": "qr",
+      "description": "Revoked token",
+      "input": {
+        "qr": "Revoked token"
+      },
+      "expected": "REJECTED",
+      "expectedCode": "QR_REVOKED",
+      "actual": "REJECTED",
+      "actualCode": "QR_REVOKED",
+      "httpStatus": 400,
+      "roundTripMs": 16.74499999999898,
+      "correct": true
+    },
+    {
+      "id": "Q06",
+      "group": "qr",
+      "description": "Token of a different event than the one selected",
+      "input": {
+        "qr": "Token of a different event than the one selected"
+      },
+      "expected": "REJECTED",
+      "expectedCode": "QR_EVENT_MISMATCH",
+      "actual": "REJECTED",
+      "actualCode": "QR_EVENT_MISMATCH",
+      "httpStatus": 400,
+      "roundTripMs": 17.159100000000763,
+      "correct": true
+    },
+    {
+      "id": "Q07",
+      "group": "qr",
+      "description": "Tampered payload (event id replaced)",
+      "input": {
+        "qr": "Tampered payload (event id replaced)"
+      },
+      "expected": "REJECTED",
+      "expectedCode": "INVALID_QR",
+      "actual": "REJECTED",
+      "actualCode": "INVALID_QR",
+      "httpStatus": 400,
+      "roundTripMs": 18.4424999999992,
+      "correct": true
+    },
+    {
+      "id": "Q08.1",
+      "group": "qr",
+      "description": "Same valid token, attendee 1 of 5",
+      "input": {
+        "qr": "Same valid token, attendee 1 of 5"
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 30.449499999998807,
+      "correct": true
+    },
+    {
+      "id": "Q08.2",
+      "group": "qr",
+      "description": "Same valid token, attendee 2 of 5",
+      "input": {
+        "qr": "Same valid token, attendee 2 of 5"
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 45.26879999999983,
+      "correct": true
+    },
+    {
+      "id": "Q08.3",
+      "group": "qr",
+      "description": "Same valid token, attendee 3 of 5",
+      "input": {
+        "qr": "Same valid token, attendee 3 of 5"
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 39.22309999999925,
+      "correct": true
+    },
+    {
+      "id": "Q08.4",
+      "group": "qr",
+      "description": "Same valid token, attendee 4 of 5",
+      "input": {
+        "qr": "Same valid token, attendee 4 of 5"
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 36.09690000000046,
+      "correct": true
+    },
+    {
+      "id": "Q08.5",
+      "group": "qr",
+      "description": "Same valid token, attendee 5 of 5",
+      "input": {
+        "qr": "Same valid token, attendee 5 of 5"
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 29.40430000000015,
+      "correct": true
+    },
+    {
+      "id": "Q09.1",
+      "group": "qr",
+      "description": "Same attendee, first scan",
+      "input": {
+        "qr": "Same attendee, first scan"
+      },
+      "expected": "ACCEPTED",
+      "actual": "ACCEPTED",
+      "actualCode": "ACCEPTED",
+      "httpStatus": 201,
+      "roundTripMs": 26.875500000000102,
+      "correct": true
+    },
+    {
+      "id": "Q09.2",
+      "group": "qr",
+      "description": "Same attendee, second scan (duplicate)",
+      "input": {
+        "qr": "Same attendee, second scan (duplicate)"
+      },
+      "expected": "REJECTED",
+      "expectedCode": "DUPLICATE_ATTENDANCE",
+      "actual": "REJECTED",
+      "actualCode": "DUPLICATE_ATTENDANCE",
+      "httpStatus": 409,
+      "roundTripMs": 15.789899999999761,
+      "correct": true
+    },
+    {
+      "id": "Q10",
+      "group": "qr",
+      "description": "6 simultaneous requests by one attendee",
+      "input": {
+        "concurrent": 6
+      },
+      "expected": "ACCEPTED",
+      "expectedCode": "1 accepted, 5 DUPLICATE_ATTENDANCE",
+      "actual": "ACCEPTED",
+      "actualCode": "1 accepted, 5 DUPLICATE_ATTENDANCE",
+      "httpStatus": 0,
+      "roundTripMs": 62.77663333333294,
+      "correct": true
+    }
+  ]
+}

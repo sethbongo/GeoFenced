@@ -54,7 +54,13 @@ function susScore(rec) {
   return sum * 2.5;
 }
 
-const susAdjective = (s) => (s > 84 ? 'Best imaginable' : s >= 80.3 ? 'Excellent' : s >= 68 ? 'Good' : s >= 51 ? 'OK' : 'Poor');
+// Sauro & Lewis (2016) curved grading scale (68 = centre of C) and Bangor et al. (2008) acceptability ranges.
+const GRADES = [[84.1,'A+'],[80.8,'A'],[78.9,'A-'],[77.2,'B+'],[74.1,'B'],[72.6,'B-'],[71.1,'C+'],[65,'C'],[62.7,'C-'],[51.7,'D'],[0,'F']];
+const susAdjective = (s) => {
+  const grade = GRADES.find(([min]) => s >= min)[1];
+  const acceptability = s > 70 ? 'acceptable' : s >= 50 ? 'marginal' : 'not acceptable';
+  return `grade ${grade} on the Sauro–Lewis curved scale, ${acceptability} (Bangor et al.)`;
+};
 const likert = (m) =>
   m >= 4.21 ? 'Strongly agree (very high)' : m >= 3.41 ? 'Agree (high)' : m >= 2.61 ? 'Neutral (moderate)' : m >= 1.81 ? 'Disagree (low)' : 'Strongly disagree (very low)';
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -75,7 +81,7 @@ const groups = {
 console.log(`## System Usability Scale (n = ${records.length})\n`);
 console.log('| Respondent | Role | SUS score |\n|---|---|---|');
 for (const s of sus) console.log(`| ${s.id} | ${s.role} | ${s.score.toFixed(1)} |`);
-console.log(`\nMean SUS = **${susMean.toFixed(1)}** (SD ${sd(sus.map((s) => s.score)).toFixed(1)}), interpreted as **${susAdjective(susMean)}** (average benchmark 68).\n`);
+console.log(`\nMean SUS = **${susMean.toFixed(1)}** (SD ${sd(sus.map((s) => s.score)).toFixed(1)}), interpreted as **${susAdjective(susMean)}**; 68 is the average SUS score.\n`);
 
 console.log(`## ISO/IEC 25010 (n = ${records.length})\n`);
 console.log('| Characteristic | Items | Mean | SD | Interpretation |\n|---|---|---|---|---|');
