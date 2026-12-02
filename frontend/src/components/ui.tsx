@@ -31,7 +31,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={disabled || loading}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-55',
+        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-55',
         size === 'sm' ? 'h-8 px-3 text-sm' : 'h-10 px-4 text-[15px]',
         variants[variant],
         className,
@@ -303,7 +303,7 @@ export function ButtonLink({ to, variant = 'primary', size = 'md', icon, childre
     <Link
       to={to}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-medium transition-colors',
+        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] font-medium transition-colors',
         size === 'sm' ? 'h-8 px-3 text-sm' : 'h-10 px-4 text-[15px]',
         variants[variant],
         className,

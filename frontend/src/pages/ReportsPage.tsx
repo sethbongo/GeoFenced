@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { Button, EmptyState, ErrorState, EventStatusBadge, Field, Input, Loading, PageHeader, Panel, Select, Stat, Table, Td, Th } from '../components/ui';
 import { api, errorMessage } from '../services/api';
 import type { AttendanceSummary, EventItem, Paged } from '../types/api';
-import { fmtDate, fmtNumber, fmtPercent, REASON_LABEL } from '../utils/format';
+import { fmtDate, fmtNumber, fmtPercent, plural, REASON_LABEL } from '../utils/format';
 
 // Validated pairs (dataviz validator, light surface): accepted/rejected and GPS/manual both pass CVD and contrast checks.
 const C = { accepted: '#1F5FBF', rejected: '#B42318', gps: '#1E7A4C', manual: '#5B4BB7', grid: '#E6EAF0', axis: '#5A6779' };
@@ -107,7 +107,7 @@ export default function ReportsPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Accepted attendance" value={fmtNumber(t!.acceptedAttendance)} note={`${fmtNumber(t!.events)} events, ${fmtNumber(t!.uniqueAttendees)} unique attendees`} />
+            <Stat label="Accepted attendance" value={fmtNumber(t!.acceptedAttendance)} note={`${plural(t!.events, 'event')}, ${plural(t!.uniqueAttendees, 'unique attendee')}`} />
             <Stat label="Attendance rate" value={fmtPercent(t!.attendancePercentage)} note={t!.expectedAttendees ? `of ${fmtNumber(t!.expectedAttendees)} expected` : 'No expected counts set'} />
             <Stat label="Accepted vs rejected attempts" value={`${fmtNumber(t!.acceptedAttempts)} / ${fmtNumber(t!.rejectedAttempts)}`} note={`${fmtPercent(t!.acceptanceRate)} of attempts accepted`} />
             <Stat label="Duplicate scans blocked" value={fmtNumber(t!.duplicateAttempts)} note={`${fmtNumber(t!.registeredAttendees)} active attendee accounts`} />
@@ -127,8 +127,8 @@ export default function ReportsPage() {
                         <YAxis allowDecimals={false} {...axisProps} />
                         <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(31,95,191,0.06)' }} />
                         <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 13, color: C.axis }} />
-                        <Bar dataKey="accepted" name="Accepted" fill={C.accepted} radius={[4, 4, 0, 0]} maxBarSize={28} />
-                        <Bar dataKey="rejected" name="Rejected" fill={C.rejected} radius={[4, 4, 0, 0]} maxBarSize={28} />
+                        <Bar dataKey="accepted" name="Accepted" fill={C.accepted} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+                        <Bar dataKey="rejected" name="Rejected" fill={C.rejected} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -182,7 +182,7 @@ export default function ReportsPage() {
                         <XAxis type="number" hide allowDecimals={false} />
                         <YAxis type="category" dataKey="name" width={170} {...axisProps} />
                         <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(180,35,24,0.06)' }} />
-                        <Bar dataKey="count" name="Attempts" fill={C.rejected} radius={[0, 4, 4, 0]} maxBarSize={20} label={{ position: 'right', fill: '#2A4166', fontSize: 12 }} />
+                        <Bar dataKey="count" name="Attempts" fill={C.rejected} radius={[0, 4, 4, 0]} maxBarSize={20} isAnimationActive={false} label={{ position: 'right', fill: '#2A4166', fontSize: 12 }} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>

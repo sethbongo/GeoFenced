@@ -5,7 +5,7 @@ import { Badge, ButtonLink, EmptyState, ErrorState, EventStatusBadge, Loading, P
 import { useAuth } from '../features/auth/AuthContext';
 import { api, errorMessage } from '../services/api';
 import type { AttendanceAttempt, AttendanceSummary, AuditLog, EventItem, Paged } from '../types/api';
-import { fmtDateTime, fmtNumber, fmtPercent, fmtTime, REASON_LABEL } from '../utils/format';
+import { fmtDateTime, fmtNumber, fmtPercent, fmtTime, plural, REASON_LABEL } from '../utils/format';
 
 export default function DashboardPage() {
   const { user, hasRole } = useAuth();
@@ -53,7 +53,7 @@ export default function DashboardPage() {
       ) : (
         t && (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Accepted attendance" value={fmtNumber(t.acceptedAttendance)} note={`${fmtNumber(t.uniqueAttendees)} unique attendees`} />
+            <Stat label="Accepted attendance" value={fmtNumber(t.acceptedAttendance)} note={plural(t.uniqueAttendees, 'unique attendee')} />
             <Stat label="GPS verified" value={fmtNumber(t.gpsVerified)} tone="ok" note={`${fmtNumber(t.manualOverride)} manual overrides`} />
             <Stat label="Rejected check-ins" value={fmtNumber(t.rejectedAttempts)} tone="bad" note={`${fmtNumber(t.duplicateAttempts)} duplicate scans`} />
             <Stat

@@ -59,3 +59,6 @@ export const REASON_LABEL: Record<RejectionReason, string> = {
 
 export const METHOD_LABEL = { GPS_VERIFIED: 'GPS verified', MANUAL_OVERRIDE: 'Manual override' } as const;
 export const ROLE_LABEL = { ADMIN: 'Administrator', ORGANIZER: 'Organizer', ATTENDEE: 'Attendee' } as const;
+
+/** "1 event", "3 events" */
+export const plural = (n: number, noun: string) => `${n.toLocaleString('en-PH')} ${noun}${n === 1 ? '' : 's'}`;
