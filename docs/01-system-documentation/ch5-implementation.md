@@ -131,9 +131,7 @@ converting to Leaflet `[lat, lng]` in one helper. Mobile: `GeolocatorLocationSer
 | A09 Logging and monitoring | Audit log, structured logs with redaction, health endpoint, attempt log with reasons |
 | A10 SSRF | The server makes no outbound requests based on user input (poster URLs are rendered by the browser only) |
 
-Dependency note: `npm audit` reports a high-severity ReDoS advisory in `effect`, a dependency of the Prisma CLI. The CLI is a
-development/migration tool that only parses the project's own configuration; it does not process user input. The
-production audit (`--omit=dev`) is clean and runs in CI; Dependabot will propose the fixed Prisma release.
+Dependency note: Prisma 7.10.1 pins `effect@3.20.0` (via `@prisma/config`), which is affected by the high-severity ReDoS advisory GHSA-7589-6fvf-x4pw (`effect` ≤ 3.22.0). Because `@prisma/client` declares the Prisma CLI as a peer dependency, it is also present in the production dependency tree, so the production audit initially failed. `backend/package.json` now uses an npm `overrides` entry to force the patched `effect@3.22.6` (same major version); afterwards `npm audit` and `npm audit --omit=dev` both report 0 vulnerabilities, and `prisma validate`, `prisma migrate status`, the 157 backend tests and the container build were re-run successfully. Remove the override once Prisma ships a fixed `@prisma/config`.
 
 ## 5.10 CI/CD implementation
 

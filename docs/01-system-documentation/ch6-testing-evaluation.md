@@ -93,7 +93,7 @@ services disabled, permission denied, permanently denied, GPS timeout with succe
 (measurements only); success screen fields with the time shown in Asia/Manila; outside-venue, expired-QR and
 duplicate messages; network failure never shows success and can be retried; history list and details; API client
 bearer header, error conversion, network error, token refresh and retry, organizer accounts refused.
-`flutter build apk --debug` produces `app-debug.apk` (it required `compileSdk = 37` because of permission_handler).
+In addition, the opt-in `test/live_api_test.dart` runs the app's real `ApiClient`, repositories and models against the deployed server (register → list events → event details → geofence → organizer issues QR → check-in accepted → duplicate rejected → history → token refresh → logout); it passed against the Docker deployment. `flutter build apk --debug` produces `app-debug.apk` (it required `compileSdk = 37` because of permission_handler).
 
 ## 6.6 Integration (end-to-end) test results
 

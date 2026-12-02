@@ -135,6 +135,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:4000/api/v1
 | Web unit/component | `cd frontend && npm test` | 24 passed |
 | Web end-to-end (needs the Docker stack + seed) | `cd frontend && E2E_BASE_URL=http://127.0.0.1:<port> npx playwright test` | 4 passed |
 | Flutter | `cd mobile && flutter analyze && flutter test` | no issues, 38 passed |
+| Flutter client vs live API (deployed stack + seed) | `cd mobile && LIVE_API_BASE_URL=http://127.0.0.1:<port>/api/v1 flutter test test/live_api_test.dart` | passed |
 | Geofence/QR evaluation (deployed stack) | `cd backend && EVAL_BASE_URL=http://127.0.0.1:<port> npm run evaluate` | 49/49 correct, 0% FAR, 0% FRR |
 
 User-manual screenshots: `SCREENSHOTS=1 npx playwright test` (web) and

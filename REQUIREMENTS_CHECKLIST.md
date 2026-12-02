@@ -13,7 +13,7 @@ Verification date: 2026-12-02. Test counts: backend 157 · web 24 · mobile 38 �
 | Separate Flutter mobile application | `mobile/` | 11 screens | 38 Flutter tests, debug APK built | Done |
 | Node.js REST API | `backend/src` | `/api/v1/*` (41 ops) | 157 tests | Done |
 | PostgreSQL database | `backend/prisma/schema.prisma`, `compose.yaml` | — | migrations applied in tests and deployment | Done |
-| Proper client-server communication | `services/api.ts`, `api_client.dart` | same endpoints/auth for both clients | E2E (web + API as mobile), Flutter API tests | Done |
+| Proper client-server communication | `services/api.ts`, `api_client.dart` | same endpoints/auth for both clients | E2E (web console vs deployment), Flutter `live_api_test.dart` (real Dart client vs deployment) | Done |
 | No direct client-to-database connection | DB on internal Docker network, no published port | — | `compose.yaml` (`backend: internal: true`) | Done |
 
 ## Functional requirements
