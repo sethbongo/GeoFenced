@@ -35,13 +35,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           );
       ref.read(authControllerProvider.notifier).updateUser(user);
       setState(() => _editing = false);
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Profile saved')));
+      }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(errorText(e))));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -67,8 +69,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ],
       ),
     );
-    if (confirm == true)
+    if (confirm == true) {
       await ref.read(authControllerProvider.notifier).logout();
+    }
   }
 
   @override

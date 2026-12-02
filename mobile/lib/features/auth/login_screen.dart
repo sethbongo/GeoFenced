@@ -38,9 +38,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref
           .read(authControllerProvider.notifier)
           .login(_email.text, _password.text);
-      if (mounted)
+      if (mounted) {
         Navigator.of(context)
             .pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
+      }
     } catch (e) {
       setState(() => _error = errorText(e));
     } finally {

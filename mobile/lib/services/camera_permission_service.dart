@@ -11,8 +11,9 @@ abstract class CameraPermissionService {
 class PermissionHandlerCameraService implements CameraPermissionService {
   CameraPermissionState _map(ph.PermissionStatus s) {
     if (s.isGranted || s.isLimited) return CameraPermissionState.granted;
-    if (s.isPermanentlyDenied || s.isRestricted)
+    if (s.isPermanentlyDenied || s.isRestricted) {
       return CameraPermissionState.permanentlyDenied;
+    }
     return CameraPermissionState.denied;
   }
 

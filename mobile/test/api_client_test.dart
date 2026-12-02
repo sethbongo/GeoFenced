@@ -26,11 +26,12 @@ class ScriptedAdapter implements HttpClientAdapter {
     final replies = script(options);
     final n = _calls.update(options.path, (v) => v + 1, ifAbsent: () => 0);
     final (status, body) = replies[n.clamp(0, replies.length - 1)];
-    if (status == 0)
+    if (status == 0) {
       throw DioException.connectionError(
         requestOptions: options,
         reason: 'offline',
       );
+    }
     return ResponseBody.fromString(
       jsonEncode(body),
       status,

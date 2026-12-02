@@ -56,9 +56,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             password: _password.text,
             studentNumber: _studentNumber.text,
           );
-      if (mounted)
+      if (mounted) {
         Navigator.of(context)
             .pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
+      }
     } catch (e) {
       setState(() {
         _error = errorText(e);
@@ -157,11 +158,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   errorText: _fieldErrors['password'],
                 ),
                 validator: (v) {
-                  if (v == null || v.length < 8)
+                  if (v == null || v.length < 8) {
                     return 'Use at least 8 characters.';
+                  }
                   if (!RegExp(r'[A-Za-z]').hasMatch(v) ||
-                      !RegExp(r'[0-9]').hasMatch(v))
+                      !RegExp(r'[0-9]').hasMatch(v)) {
                     return 'Include a letter and a number.';
+                  }
                   return null;
                 },
               ),

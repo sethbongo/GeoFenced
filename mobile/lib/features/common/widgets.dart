@@ -103,30 +103,34 @@ class StatusChip extends StatelessWidget {
   });
 
   factory StatusChip.event(EventItem e) {
-    if (e.attended)
+    if (e.attended) {
       return const StatusChip(
         label: 'Attended',
         color: AppColors.ok,
         background: AppColors.okTint,
       );
-    if (e.acceptingAttendance)
+    }
+    if (e.acceptingAttendance) {
       return const StatusChip(
         label: 'Check-in open',
         color: AppColors.campus,
         background: AppColors.campusTint,
       );
-    if (e.status == 'CANCELLED')
+    }
+    if (e.status == 'CANCELLED') {
       return const StatusChip(
         label: 'Cancelled',
         color: AppColors.bad,
         background: AppColors.badTint,
       );
-    if (e.status == 'COMPLETED')
+    }
+    if (e.status == 'COMPLETED') {
       return const StatusChip(
         label: 'Completed',
         color: AppColors.muted,
         background: AppColors.paper,
       );
+    }
     return const StatusChip(
       label: 'Upcoming',
       color: AppColors.inkSoft,

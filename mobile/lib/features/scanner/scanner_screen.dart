@@ -51,15 +51,17 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Returning from system settings: re-check the permission.
     if (state == AppLifecycleState.resumed &&
-        _permission != CameraPermissionState.granted)
+        _permission != CameraPermissionState.granted) {
       _checkPermission(request: false);
+    }
   }
 
   Future<void> _checkPermission({required bool request}) async {
     final service = ref.read(cameraPermissionServiceProvider);
     var status = await service.status();
-    if (status == CameraPermissionState.denied && request)
+    if (status == CameraPermissionState.denied && request) {
       status = await service.request();
+    }
     if (mounted) setState(() => _permission = status);
   }
 

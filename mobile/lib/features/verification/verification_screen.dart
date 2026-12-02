@@ -55,16 +55,20 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
     });
     final location = ref.read(locationServiceProvider);
     try {
-      if (!await location.isServiceEnabled())
+      if (!await location.isServiceEnabled()) {
         throw const LocationException(LocationFailure.servicesDisabled);
+      }
       setState(() => _step = VerifyStep.permission);
       var permission = await location.checkPermission();
-      if (permission == LocationPermissionState.denied)
+      if (permission == LocationPermissionState.denied) {
         permission = await location.requestPermission();
-      if (permission == LocationPermissionState.denied)
+      }
+      if (permission == LocationPermissionState.denied) {
         throw const LocationException(LocationFailure.permissionDenied);
-      if (permission == LocationPermissionState.deniedForever)
+      }
+      if (permission == LocationPermissionState.deniedForever) {
         throw const LocationException(LocationFailure.permissionDeniedForever);
+      }
       setState(() => _step = VerifyStep.gps);
       final reading = await location.getCurrentReading();
       if (!mounted) return;
@@ -109,9 +113,10 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
     }
     ref.invalidate(eventsProvider);
     ref.invalidate(historyProvider);
-    if (mounted)
+    if (mounted) {
       Navigator.of(context)
           .pushReplacementNamed(AppRoutes.result, arguments: result);
+    }
   }
 
   @override

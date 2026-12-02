@@ -91,17 +91,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     if (result == null) return;
     final value = result.trim();
     if (value.isNotEmpty && !RegExp(r'^https?://').hasMatch(value)) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Enter an address starting with http:// or https://'),
           ),
         );
+      }
       return;
     }
     final auth = ref.read(authControllerProvider);
-    if (auth.status == AuthStatus.authenticated)
+    if (auth.status == AuthStatus.authenticated) {
       await ref.read(authControllerProvider.notifier).logout();
+    }
     await ref.read(apiBaseUrlProvider.notifier).set(value);
   }
 

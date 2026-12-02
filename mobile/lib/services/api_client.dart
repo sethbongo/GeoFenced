@@ -57,8 +57,9 @@ class ApiClient {
     this.dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          if (_accessToken != null)
+          if (_accessToken != null) {
             options.headers['Authorization'] = 'Bearer $_accessToken';
+          }
           handler.next(options);
         },
       ),

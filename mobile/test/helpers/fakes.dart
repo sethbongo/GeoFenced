@@ -59,12 +59,13 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<User> login(String email, String password) async {
     logins.add(email);
-    if (failLogin)
+    if (failLogin) {
       throw const ApiException(
         status: 401,
         code: 'INVALID_CREDENTIALS',
         message: 'Invalid email or password.',
       );
+    }
     return testUser;
   }
 
@@ -189,6 +190,7 @@ class Fakes {
   final attendance = FakeAttendanceRepository();
   final location = FakeLocationService();
   final camera = FakeCameraPermissionService(CameraPermissionState.granted);
+  final List<dynamic> extraOverrides = [];
 
   List<dynamic> get overrides => [
     authRepositoryProvider.overrideWithValue(auth),
@@ -196,6 +198,7 @@ class Fakes {
     attendanceRepositoryProvider.overrideWithValue(attendance),
     locationServiceProvider.overrideWithValue(location),
     cameraPermissionServiceProvider.overrideWithValue(camera),
+    ...extraOverrides,
   ];
 }
 
@@ -210,12 +213,14 @@ Future<ProviderContainer> pumpScreen(
     overrides: [...fakes.overrides.cast()],
     retry: (_, _) => null,
   );
-  if (signedIn)
+  if (signedIn) {
     container.read(authControllerProvider.notifier).updateUser(testUser);
+  }
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
+        debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         home: home,
         onGenerateRoute: AppRoutes.onGenerateRoute,
