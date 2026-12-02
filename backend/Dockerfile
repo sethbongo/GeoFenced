@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # GeoAttend API image (Node.js 24 + Express + Prisma 7)
 
 FROM node:24-bookworm-slim AS build

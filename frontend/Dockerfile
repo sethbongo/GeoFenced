@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # GeoAttend web console: Vite build served as static files by Caddy.
 
 FROM node:24-bookworm-slim AS build

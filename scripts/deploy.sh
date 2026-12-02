@@ -35,7 +35,7 @@ on_failure() {
 trap on_failure ERR
 
 echo "==> Building images"
-"${COMPOSE[@]}" build --pull
+if [ "${PULL:-0}" = "1" ]; then "${COMPOSE[@]}" build --pull; else "${COMPOSE[@]}" build; fi
 
 echo "==> Starting / updating services"
 "${COMPOSE[@]}" up -d --remove-orphans
