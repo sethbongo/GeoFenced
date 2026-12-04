@@ -1,6 +1,6 @@
 # GeoAttend web console: Vite build served as static files by Caddy.
 
-FROM node:24-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
