@@ -1,13 +1,13 @@
 # GeoAttend API image (Node.js 24 + Express + Prisma 7)
 
-FROM node:24-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:24-bookworm-slim AS runtime
+FROM node:25-bookworm-slim AS runtime
 ARG PRISMA_VERSION=7.10.1
 ENV NODE_ENV=production \
     PORT=4000
