@@ -27,7 +27,7 @@
     "@prisma/client": "^7.10.1",
     "@turf/area": "^7.4.0",
     "@turf/boolean-point-in-polygon": "^7.4.0",
-    "@turf/helpers": "^7.4.0",
+    "@turf/helpers": "^7.5.1",
     "@turf/kinks": "^7.4.0",
     "argon2": "^0.45.2",
     "cookie-parser": "^1.4.7",
