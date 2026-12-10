@@ -1,6 +1,6 @@
 # IEEE research paper (D4)
 
-`geoattend-ieee.tex` — "GeoAttend: A Geofenced QR Code-Based Event Attendance Management System", IEEE conference format
+`ITSD85_Final_BSIT4C_KerwinNoja_Paper.pdf` / `.docx` — final paper. `geoattend-ieee.tex` — LaTeX source draft, "GeoAttend: A Geofenced QR Code-Based Event Attendance Management System", IEEE conference format
 (`IEEEtran` class), 14 references.
 
 Compile: upload to Overleaf (New project → Upload) or run `pdflatex geoattend-ieee.tex` twice with TeX Live/MiKTeX.

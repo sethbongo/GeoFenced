@@ -175,14 +175,15 @@ Setup steps for branch protection, the project board, the runner and the v1.0 re
 
 | Deliverable | Location |
 |---|---|
-| D1 System Documentation | [`docs/01-system-documentation`](docs/01-system-documentation/README.md) |
-| D2 User Manual | [`docs/02-user-manual/user-manual.md`](docs/02-user-manual/user-manual.md) |
+| D1 System Documentation | [PDF](docs/01-system-documentation/ITSD85_Final_BSIT4C_KerwinNoja_SystemDocumentation.pdf) · [DOCX](docs/01-system-documentation/ITSD85_Final_BSIT4C_KerwinNoja_SystemDocumentation.docx) · [Markdown chapters](docs/01-system-documentation/README.md) |
+| D2 User Manual | [PDF](docs/02-user-manual/ITSD85_Final_BSIT4C_KerwinNoja_UserManual.pdf) · [DOCX](docs/02-user-manual/ITSD85_Final_BSIT4C_KerwinNoja_UserManual.docx) · [Markdown](docs/02-user-manual/user-manual.md) |
 | D3 API Reference | [`docs/03-api`](docs/03-api/README.md) and `/api/docs` |
-| D4 IEEE Paper | [`docs/04-paper/geoattend-ieee.tex`](docs/04-paper/geoattend-ieee.tex) |
+| D4 IEEE Paper | [PDF](docs/04-paper/ITSD85_Final_BSIT4C_KerwinNoja_Paper.pdf) · [DOCX](docs/04-paper/ITSD85_Final_BSIT4C_KerwinNoja_Paper.docx) · [LaTeX](docs/04-paper/geoattend-ieee.tex) |
 | D5 README | this file |
 | Requirements checklist | [`REQUIREMENTS_CHECKLIST.md`](REQUIREMENTS_CHECKLIST.md) |
 | Evaluation results | [`docs/evaluation/results/latest.md`](docs/evaluation/results/latest.md) |
 | UAT kit (SUS, ISO/IEC 25010) | [`docs/evaluation/uat`](docs/evaluation/uat/README.md) |
+| Defense slides | [`docs/presentation/ITSD85_Final_BSIT4C_KerwinNoja_Slides.pptx`](docs/presentation/ITSD85_Final_BSIT4C_KerwinNoja_Slides.pptx) |
 | Defense demo script | [`docs/presentation/defense-demo-script.md`](docs/presentation/defense-demo-script.md) |
 
 ## Known limitations

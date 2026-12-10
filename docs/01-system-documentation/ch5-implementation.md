@@ -118,6 +118,8 @@ converting to Leaflet `[lat, lng]` in one helper. Mobile: `GeolocatorLocationSer
 
 ## 5.9 Security implementation (OWASP Top 10:2021 mapping)
 
+The security controls are organised by the ten risk categories of the OWASP Top 10:2021 [13].
+
 | Risk | Controls |
 |---|---|
 | A01 Broken access control | Role middleware, ownership checks, attendee visibility filters, 403/404 tests for every role boundary |

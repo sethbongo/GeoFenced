@@ -165,7 +165,7 @@ models (§8.4) are required to tune the accuracy limit and estimate real false r
 **Pending — not yet conducted.** The standard 10-item SUS questionnaire [4], consent form, task script and scoring script
 are in [`docs/evaluation/uat`](../evaluation/uat/README.md). After at least five sessions, run
 `node docs/evaluation/uat/score_uat.mjs docs/evaluation/uat/responses.csv` and insert the generated table: number of
-respondents, individual and mean SUS (0–100), Sauro–Lewis grade [6], Bangor acceptability [17] and a feedback summary.
+respondents, individual and mean SUS (0–100), Sauro–Lewis grade [6], Bangor acceptability and adjective rating [5], [17] and a feedback summary.
 
 ## 6.11 ISO/IEC 25010 evaluation
 

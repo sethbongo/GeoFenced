@@ -197,7 +197,7 @@ sequenceDiagram
   API->>DB: SELECT token by hash (+ event, geofence)
   API->>API: token/event/revoked/expired, status & window,<br/>duplicate, location validity, accuracy, freshness, mock,<br/>Turf point-in-polygon
   alt every check passes
-    API->>DB: BEGIN; INSERT attendance_records; INSERT attempt(ACCEPTED); COMMIT
+    API->>DB: BEGIN, INSERT attendance_records, INSERT attempt(ACCEPTED), COMMIT
     API-->>App: 201 ACCEPTED (event, attendee, time, method)
     App-->>A: "Attendance successful"
   else any check fails (or unique violation)
@@ -215,7 +215,7 @@ sequenceDiagram
   participant API
   participant DB
   C->>API: POST /auth/login {email, password}
-  API->>DB: find user; argon2.verify
+  API->>DB: find user, argon2.verify
   API->>DB: INSERT refresh_tokens(token_hash)
   API-->>C: accessToken (JWT, 15 min) + refresh token<br/>(web: httpOnly SameSite=Strict cookie, mobile: body → secure storage)
   C->>API: request with Authorization: Bearer

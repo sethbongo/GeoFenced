@@ -34,6 +34,6 @@ Appendices
 - F. Operations runbooks — [`docs/operations`](../operations/README.md)
 - G. User manual — [`docs/02-user-manual`](../02-user-manual/user-manual.md)
 
-To produce a single PDF, concatenate the chapter files in order (for example with Pandoc:
-`pandoc README.md ch*.md references.md -o GeoAttend-System-Documentation.pdf --toc`). Mermaid diagrams can be exported
-to images with the Mermaid CLI or copied from a rendered GitHub view.
+The formatted document (A4, school format, front matter, numbered figures and tables, appendices A–H) is
+`ITSD85_Final_BSIT4C_KerwinNoja_SystemDocumentation.docx` with its PDF beside it. Both are generated from these chapter
+files by `python scripts/docs/build_docs.py` (Windows with Microsoft Word; the script also builds the User Manual).

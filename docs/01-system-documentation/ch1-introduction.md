@@ -81,7 +81,7 @@ geofencing to verify the physical presence of attendees before recording their a
 - **Administrators and offices** that rely on attendance (student affairs, departments, scholarship offices) obtain
   records that are auditable, consistent and exportable.
 - **The institution** reduces proxy attendance and improves the integrity of attendance-based requirements while
-  complying with the Data Privacy Act of 2012.
+  complying with the Data Privacy Act of 2012 [12].
 - **Future developers and researchers** get an open, documented reference implementation that combines dynamic QR codes
   with server-side geofencing, with measured verification results.
 
